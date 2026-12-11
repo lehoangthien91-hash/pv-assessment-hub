@@ -33,4 +33,1676 @@
     ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 999px; }
     ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
     @keyframes cardFlip {
-      0% { transform: scale(0
+      0% { transform: scale(0.95) rotateY(90deg); opacity: 0.4; }
+      100% { transform: scale(1) rotateY(0deg); opacity: 1; }
+    }
+    .animate-card { animation: cardFlip 0.35s ease-out forwards; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="bg-pv-blue text-white shadow-md sticky top-0 z-40">
+    <div class="max-w-[1440px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-white text-pv-blue font-extrabold flex items-center justify-center text-lg shadow-sm">
+          PV
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-base md:text-lg tracking-tight">PV Assessment Hub 2026</h1>
+            <span class="text-[11px] bg-white/15 px-2 py-0.5 rounded-full font-medium">HCM – Bình Dương</span>
+          </div>
+          <p class="text-xs text-blue-100 hidden sm:block">Buồng lái Điều phối, Chấm độc lập & Bảo toàn Dữ liệu Hội đồng</p>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center bg-pv-dark/60 p-1 rounded-xl border border-white/10">
+        <button onclick="switchTab('control')" id="nav-control" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-white text-pv-blue shadow-sm">
+          <span>1. Điều phối & Lịch SR</span>
+        </button>
+        <button onclick="switchTab('live')" id="nav-live" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-blue-100 hover:text-white">
+          <span>2. Phòng Phỏng vấn & Chấm điểm</span>
+        </button>
+        <button onclick="switchTab('insights')" id="nav-insights" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-blue-100 hover:text-white">
+          <span>3. Tổng hợp & Xuất Excel</span>
+        </button>
+      </nav>
+
+      <!-- Right Controls: Sync Status + Safety Center + Blind Mode -->
+      <div class="flex items-center gap-2">
+        <button onclick="openBackupModal()" id="sync-badge-btn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-300/40 text-emerald-100 flex items-center gap-1.5 transition" title="Sao lưu, Khôi phục & Kết nối Google Sheets">
+          <span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="sync-label">An toàn dữ liệu</span>
+        </button>
+
+        <button onclick="toggleBlindMode()" id="blind-mode-btn" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition flex items-center gap-1.5 bg-amber-400 text-slate-900 border-amber-300 shadow-sm">
+          <svg id="blind-icon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/></svg>
+          <span id="blind-text">Đang ẩn điểm nền</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 py-5">
+
+    <!-- ==================== TAB 1: CONTROL & SCHEDULE ==================== -->
+    <section id="tab-control" class="space-y-5">
+      <!-- Top Summary KPIs -->
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">Tổng nhân sự thẩm định</div>
+          <div class="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums" id="stat-total">35</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">Tại 9 Showroom HCM – BD</div>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">Đã hoàn tất chấm điểm</div>
+          <div class="text-2xl font-extrabold text-emerald-600 mt-1 tabular-nums" id="stat-done">0</div>
+          <div class="text-[11px] text-slate-400 mt-0.5" id="stat-done-pct">0% tiến độ chiến dịch</div>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">Đang phỏng vấn / Chờ thi</div>
+          <div class="text-2xl font-extrabold text-pv-blue mt-1 tabular-nums" id="stat-pending">35</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">Thời lượng 40–50 phút/NV</div>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">Bản sao lưu tự động (Snapshots)</div>
+          <div class="text-2xl font-extrabold text-indigo-600 mt-1 tabular-nums" id="stat-snapshots">0</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">Lưu trước mọi thao tác Reset</div>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm col-span-2 lg:col-span-1">
+          <div class="text-xs font-medium text-slate-500">Đồng bộ Cloud / Sheets</div>
+          <div class="text-sm font-bold text-slate-800 mt-1.5 flex items-center gap-1.5" id="stat-cloud-status">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span>Chế độ Offline-First</span>
+          </div>
+          <button onclick="openBackupModal()" class="text-[11px] text-pv-blue font-semibold hover:underline mt-1">Cấu hình URL / Khôi phục →</button>
+        </div>
+      </div>
+
+      <!-- Main Grid: Left Showroom List, Right Candidate Schedule -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Showroom Selector (4 cols) -->
+        <div class="lg:col-span-4 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+          <div class="p-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
+            <div>
+              <h2 class="font-bold text-slate-900 text-sm">Lịch 9 Showroom (17/12 – 06/01)</h2>
+              <p class="text-xs text-slate-500">Chọn điểm đến & phân công AM phụ trách</p>
+            </div>
+            <button onclick="selectShowroom('ALL')" id="btn-sr-all" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-pv-light text-pv-blue hover:bg-blue-100 transition">
+              Tất cả (35)
+            </button>
+          </div>
+          <div class="divide-y divide-slate-100 max-h-[620px] overflow-y-auto" id="showroom-list">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Candidate Roster & Controls (8 cols) -->
+        <div class="lg:col-span-8 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+          <div class="p-4 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="font-bold text-slate-900 text-base" id="selected-sr-title">SR BINH DUONG</h2>
+                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-pv-blue" id="selected-sr-date">17/12/2026</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5" id="selected-sr-meta">Hội đồng: Lê Hoàng Thiện, Võ Minh Trí & AM Đoàn Ngọc Linh</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="text-xs font-medium text-slate-600">AM phụ trách:</label>
+              <select id="sr-am-select" onchange="updateShowroomAM(this.value)" class="text-xs font-semibold border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white text-slate-800 focus:outline-none focus:border-pv-blue">
+                <option value="">-- Chưa phân AM --</option>
+                <option value="Đoàn Ngọc Linh">Đoàn Ngọc Linh</option>
+                <option value="Nguyễn Tuấn Vũ">Nguyễn Tuấn Vũ</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Table -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                  <th class="py-3 px-3">Ca thi</th>
+                  <th class="py-3 px-3">Nhân sự</th>
+                  <th class="py-3 px-3">Thâm niên</th>
+                  <th class="py-3 px-3 text-center">Điểm nền (KPI/QL/LT)</th>
+                  <th class="py-3 px-3">Trạng thái</th>
+                  <th class="py-3 px-3 text-right">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 text-sm" id="candidate-table-body">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: LIVE INTERVIEW & SCORING ==================== -->
+    <section id="tab-live" class="hidden space-y-4">
+      <!-- Top Candidate Control Bar -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <select id="live-candidate-select" onchange="selectCandidateForLive(Number(this.value))" class="font-bold text-sm md:text-base border border-slate-300 rounded-xl px-3 py-2 bg-slate-50 text-slate-900 focus:outline-none focus:border-pv-blue max-w-[320px] sm:max-w-md">
+            <!-- Populated by JS -->
+          </select>
+          <div id="live-candidate-badges" class="hidden md:flex items-center gap-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Timer + Individual Reset Button -->
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+          <div id="timer-box" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900 text-white border border-slate-700">
+            <span class="w-2 h-2 rounded-full bg-emerald-400" id="timer-dot"></span>
+            <span class="font-mono font-bold text-base sm:text-lg tabular-nums" id="timer-display">45:00</span>
+            <span class="text-[11px] text-slate-300 hidden xl:inline" id="timer-stage">Chặng 1: Giới thiệu (5p)</span>
+          </div>
+          <button onclick="toggleTimer()" id="timer-toggle-btn" class="px-3 py-2 rounded-xl bg-pv-blue hover:bg-pv-dark text-white text-xs font-bold transition shadow-sm">
+            Bắt đầu
+          </button>
+          <button onclick="resetTimer()" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition" title="Đặt lại đồng hồ 45:00">
+            ↺ Timer
+          </button>
+
+          <div class="h-6 w-px bg-slate-200 mx-0.5"></div>
+
+          <!-- Safe Candidate Reset Button -->
+          <button onclick="openResetCandidateModal()" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition flex items-center gap-1.5" title="Reset lại toàn bộ phần thi & điểm của thí sinh này (Có tự động sao lưu trước khi xóa)">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            <span>Reset phần thi NV này</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Split Cockpit: Left Questions & Scenarios (5 cols), Right Scoring & Calibration (7 cols) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- LEFT PANEL: QUESTIONS & RANDOM DRAW (5 cols) -->
+        <div class="lg:col-span-5 space-y-4">
+          <!-- Step 1 & Core/Support Questions -->
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+              <h3 class="font-bold text-sm text-slate-900">Bước 1 & 3: Câu hỏi Phỏng vấn Cốt lõi & Bổ trợ</h3>
+              <span class="text-[11px] font-semibold text-slate-500">10–15 phút</span>
+            </div>
+            <div class="p-4 space-y-3 text-xs">
+              <div class="p-2.5 rounded-lg bg-blue-50/60 border border-blue-100">
+                <div class="font-bold text-pv-blue mb-1">1.1 Kỹ năng giao tiếp (Mở đầu – 5p)</div>
+                <ul class="list-disc pl-4 space-y-1 text-slate-700">
+                  <li>Tự giới thiệu ngắn gọn về bản thân & quá trình làm việc tại Phong Vũ.</li>
+                  <li>Theo bạn đánh giá, thành quả lớn nhất của bạn tại PV thời gian qua là gì?</li>
+                </ul>
+              </div>
+              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                <div class="font-bold text-slate-800 mb-1">1.3 Hợp tác & Kết nối đội nhóm (10đ)</div>
+                <ul class="list-disc pl-4 space-y-1 text-slate-700">
+                  <li>Mối quan hệ công việc với đồng nghiệp tại Cửa hàng như thế nào?</li>
+                  <li>Khi một đồng nghiệp gặp khó khăn, bạn thường phản ứng thế nào?</li>
+                </ul>
+              </div>
+              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                <div class="font-bold text-slate-800 mb-1">2.4 Chăm sóc sau bán (15đ)</div>
+                <p class="text-slate-700">• Sau khi bán hàng, bạn làm gì để khách hàng quay lại mua lần nữa?</p>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div class="p-2.5 rounded-lg bg-indigo-50/50 border border-indigo-100">
+                  <div class="font-bold text-indigo-900 mb-1">3.1 Đào tạo NV mới (10đ)</div>
+                  <p class="text-slate-700">Bạn từng hướng dẫn NV mới chưa? Làm sao để họ nhanh nắm việc / xử lý khi họ mắc lỗi?</p>
+                </div>
+                <div class="p-2.5 rounded-lg bg-indigo-50/50 border border-indigo-100">
+                  <div class="font-bold text-indigo-900 mb-1">3.2 Tiếng Anh bán hàng (10đ)</div>
+                  <p class="text-slate-700">Thử chào hỏi hoặc giới thiệu nhanh 1 sản phẩm bằng Tiếng Anh.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2A: Situation 1 - Objection Handling (Council Selects) -->
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-4 py-3 bg-amber-50/80 border-b border-amber-200 flex items-center justify-between">
+              <div>
+                <h3 class="font-bold text-sm text-amber-950">Tình huống 1: Xử lý Phản đối / Khiếu nại</h3>
+                <p class="text-[11px] text-amber-800">Hội đồng chọn 1 trong 5 câu (đánh dấu nhóm đồng độ khó)</p>
+              </div>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-200/70 text-amber-900">HĐ chọn</span>
+            </div>
+            <div class="p-4 space-y-3">
+              <div class="flex flex-wrap gap-1.5" id="obj-q-buttons">
+                <!-- Populated by JS -->
+              </div>
+              <div id="obj-q-detail" class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-2">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2B: Situation 2 - Sales Consultation (Random Draw Anti-Leak) -->
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-4 py-3 bg-blue-50/80 border-b border-blue-200 flex items-center justify-between">
+              <div>
+                <h3 class="font-bold text-sm text-pv-dark">Tình huống 2: Tư vấn Bán hàng</h3>
+                <p class="text-[11px] text-blue-800" id="draw-pool-info">Bốc thăm ngẫu nhiên (Chống lặp đề tại SR)</p>
+              </div>
+              <button onclick="drawRandomSalesQuestion()" class="px-3 py-1.5 rounded-lg bg-pv-blue hover:bg-pv-dark text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                <span>🎲 Bốc thăm thẻ</span>
+              </button>
+            </div>
+            <div class="p-4 space-y-3">
+              <div id="sales-q-detail" class="p-3.5 rounded-xl bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 text-xs space-y-2">
+                <!-- Populated by JS -->
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1">
+                <span id="used-q-list">Đã bốc tại SR này: Chưa có</span>
+                <button onclick="resetShowroomDrawnQuestions()" class="text-slate-400 hover:text-rose-600 underline">Mở khóa lại bộ đề SR</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT PANEL: INDEPENDENT SCORING & CALIBRATION (7 cols) -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <!-- Assessor Switcher Header -->
+            <div class="p-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="font-bold text-sm text-slate-900">Phiếu Chấm điểm Độc lập (Thang 100 điểm)</h3>
+                <p class="text-xs text-slate-500">Mỗi giám khảo chấm riêng thiết bị hoặc chuyển tab chấm độc lập</p>
+              </div>
+              <div class="flex items-center gap-1.5 bg-slate-200/80 p-1 rounded-xl" id="assessor-tabs">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+
+            <!-- Active Assessor Banner -->
+            <div class="px-4 py-2.5 bg-pv-light/70 border-b border-blue-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-pv-blue" id="active-assessor-label">Đang chấm: CVĐT 1 – Lê Hoàng Thiện</span>
+                <span id="active-assessor-status" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">Đang nhập điểm</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="font-bold text-slate-700">Tổng điểm phiếu này: <strong class="text-base text-pv-blue tabular-nums" id="active-assessor-total">0</strong>/100</span>
+                <button onclick="submitAssessorScore()" id="btn-submit-assessor" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm transition">
+                  ✓ Chốt phiếu giám khảo này
+                </button>
+              </div>
+            </div>
+
+            <!-- 9 Criteria Scoring List -->
+            <div class="divide-y divide-slate-100 max-h-[560px] overflow-y-auto p-4 space-y-4" id="criteria-scoring-container">
+              <!-- Populated by JS -->
+            </div>
+
+            <!-- Quick Tags & Note -->
+            <div class="p-4 bg-slate-50 border-t border-slate-200 space-y-3">
+              <div>
+                <div class="text-xs font-bold text-slate-700 mb-1.5">Thẻ nhận xét nhanh (Bấm để chèn vào nhận xét Hội đồng):</div>
+                <div class="flex flex-wrap gap-1.5" id="quick-tags-container">
+                  <!-- Populated by JS -->
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Nhận xét tổng hợp của Hội đồng (Xuất sang Excel):</label>
+                <textarea id="council-note-input" rows="2" onchange="saveCouncilNote(this.value)" placeholder="Nhập ghi chú điểm mạnh, điểm cần coaching hoặc kế hoạch đào tạo..." class="w-full text-xs rounded-xl border border-slate-300 p-2.5 focus:outline-none focus:border-pv-blue bg-white"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- Calibration & Reveal Card -->
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-4 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="font-bold text-sm flex items-center gap-2">
+                  <span>Đối chiếu Điểm Hội đồng & Cảnh báo Lệch pha</span>
+                  <span class="text-[11px] font-normal px-2 py-0.5 rounded bg-white/10 text-slate-300">Ngưỡng cảnh báo: lệch &gt; 20%</span>
+                </h3>
+                <p class="text-xs text-slate-400 mt-0.5">Chỉ mở khóa đối chiếu sau khi cả 3 giám khảo đã chấm xong để đảm bảo khách quan</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="toggleRevealScores()" id="btn-reveal-scores" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs shadow-sm transition">
+                  🔓 Mở khóa đối chiếu điểm 3 GK
+                </button>
+              </div>
+            </div>
+            <div id="calibration-body" class="p-4">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: INSIGHTS & EXPORT ==================== -->
+    <section id="tab-insights" class="hidden space-y-5">
+      <!-- Export & Action Header -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="font-bold text-base text-slate-900">Bảng Tổng hợp Kết quả & Phân tích Nhu cầu Đào tạo 2027</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Công thức: Điểm NL = KPI (20%) + Quản lý (15%) + Lý thuyết (15%) + Phỏng vấn TB 3 GK (50%)</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="exportBackupJSON()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold border border-slate-300 transition flex items-center gap-1.5">
+            <span>💾 Tải file Sao lưu (.JSON)</span>
+          </button>
+          <button onclick="exportResultsCSV()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+            <span>📊 Xuất báo cáo Excel (.CSV)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Training Gap Alerts -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="insights-cards">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Full Results Table -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+          <h3 class="font-bold text-sm text-slate-900">Bảng điểm Chi tiết 35 Nhân sự</h3>
+          <div class="flex items-center gap-2">
+            <select id="insights-sr-filter" onchange="renderInsightsTab()" class="text-xs font-semibold border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+              <option value="ALL">Tất cả 9 Showroom</option>
+            </select>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 font-bold text-slate-600 uppercase">
+                <th class="py-3 px-3">Mã NV</th>
+                <th class="py-3 px-3">Họ tên</th>
+                <th class="py-3 px-3">Showroom</th>
+                <th class="py-3 px-3 text-right">KPI (20%)</th>
+                <th class="py-3 px-3 text-right">QL (15%)</th>
+                <th class="py-3 px-3 text-right">LT (15%)</th>
+                <th class="py-3 px-3 text-right">PV TB (50%)</th>
+                <th class="py-3 px-3 text-right">Điểm NL</th>
+                <th class="py-3 px-3">Xếp loại</th>
+                <th class="py-3 px-3">Nhận xét / Cờ coaching</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100" id="insights-table-body">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL 1: SAFE INDIVIDUAL RESET CONFIRMATION ==================== -->
+  <div id="reset-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="p-4 bg-rose-50 border-b border-rose-100 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center font-bold text-lg shrink-0">!</div>
+        <div>
+          <h3 class="font-bold text-base text-rose-950">Xác nhận Reset phần thi cá nhân</h3>
+          <p class="text-xs text-rose-700" id="reset-modal-candidate-name">Nhân sự: ...</p>
+        </div>
+      </div>
+      <div class="p-4 space-y-3 text-xs text-slate-700">
+        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 flex items-start gap-2">
+          <span class="font-bold text-sm">🛡️</span>
+          <div>
+            <strong>Cơ chế bảo vệ dữ liệu tự động:</strong> Trước khi đặt lại điểm của nhân sự này về 0, hệ thống sẽ <strong>tự động chụp 1 bản sao lưu (Snapshot)</strong> toàn bộ điểm hiện tại vào Lịch sử khôi phục. Bạn có thể khôi phục lại bất cứ lúc nào nếu ấn nhầm.
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-800 mb-1">Chọn phạm vi muốn Reset:</label>
+          <select id="reset-scope-select" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-semibold text-slate-800 bg-white">
+            <option value="ALL_CANDIDATE">Reset toàn bộ phần thi của nhân sự này (Điểm 3 GK + Câu hỏi + Trạng thái)</option>
+            <option value="CVDT1">Chỉ reset phiếu chấm của CVĐT 1 (Lê Hoàng Thiện)</option>
+            <option value="CVDT2">Chỉ reset phiếu chấm của CVĐT 2 (Võ Minh Trí)</option>
+            <option value="AM">Chỉ reset phiếu chấm của AM khu vực</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-800 mb-1">Gõ chữ <span class="text-rose-600 font-mono">RESET</span> để xác nhận thao tác:</label>
+          <input type="text" id="reset-confirm-input" placeholder="Nhập RESET..." class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono uppercase focus:outline-none focus:border-rose-500" />
+        </div>
+      </div>
+      <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+        <button onclick="closeResetCandidateModal()" class="px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-100">Hủy bỏ</button>
+        <button onclick="executeCandidateReset()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm">Sao lưu & Reset ngay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: DATA SAFETY, SNAPSHOTS & GOOGLE SHEETS SYNC ==================== -->
+  <div id="backup-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="p-4 bg-pv-blue text-white flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base">Trung tâm Bảo toàn Dữ liệu, Sao lưu & Đồng bộ Cloud</h3>
+          <p class="text-xs text-blue-100">Chống mất dữ liệu khi rớt mạng hoặc thao tác nhầm</p>
+        </div>
+        <button onclick="closeBackupModal()" class="text-white/80 hover:text-white text-lg font-bold px-2">✕</button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-5 text-xs">
+        <!-- 1. Google Sheets Sync Config -->
+        <div class="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-sm text-pv-dark">1. Kết nối Google Sheets Web App URL (Chấm đa thiết bị)</span>
+            <span id="modal-sync-status" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">Chưa gắn URL</span>
+          </div>
+          <p class="text-slate-600">Dán link Google Apps Script (`/exec`) vào ô dưới đây để tự động đẩy điểm của 3 giám khảo lên Google Sheets mỗi khi bấm Chốt phiếu (vẫn lưu song song trên máy khi mất mạng).</p>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="url" id="gas-url-input" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 border border-slate-300 rounded-lg px-3 py-2 bg-white text-slate-800 focus:outline-none focus:border-pv-blue" />
+            <button onclick="saveGasUrl()" class="px-4 py-2 rounded-lg bg-pv-blue hover:bg-pv-dark text-white font-bold shrink-0">Lưu & Đồng bộ</button>
+          </div>
+        </div>
+
+        <!-- 2. Export / Import JSON File -->
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+          <div class="font-bold text-sm text-slate-900">2. Xuất / Nhập tệp Sao lưu Dự phòng (.JSON)</div>
+          <p class="text-slate-600">Cuối mỗi buổi sáng/chiều tại Showroom, nên bấm tải 1 file `.JSON` về máy hoặc gửi qua Zalo nhóm Hội đồng để dự phòng tuyệt đối.</p>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="exportBackupJSON()" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">
+              ⬇ Tải bản sao lưu toàn bộ (.JSON)
+            </button>
+            <label class="px-3.5 py-2 rounded-lg bg-white hover:bg-slate-100 text-slate-800 font-bold border border-slate-300 cursor-pointer">
+              ⬆ Khôi phục từ file (.JSON)
+              <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- 3. Automatic Snapshots History (Time Machine) -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <div class="font-bold text-sm text-slate-900">3. Lịch sử Điểm khôi phục tự động (Snapshots trên thiết bị)</div>
+            <button onclick="createManualSnapshot()" class="text-pv-blue font-semibold hover:underline">+ Tạo mốc sao lưu ngay</button>
+          </div>
+          <p class="text-slate-500">Hệ thống tự động lưu lại nguyên trạng trước mỗi lần Reset cá nhân hoặc thay đổi lớn. Bấm <strong>Khôi phục</strong> để quay ngược thời gian về mốc đó.</p>
+          <div id="snapshots-list" class="divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden max-h-48 overflow-y-auto bg-white">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button onclick="closeBackupModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2">
+    <span id="toast-icon">✅</span>
+    <span id="toast-msg">Đã lưu dữ liệu an toàn</span>
+  </div>
+
+  <script>
+    // ==================== 1. EMBEDDED CLEAN DATASET (35 CANDIDATES, 9 SHOWROOMS) ====================
+    const INITIAL_DATA = {
+      "scheduleSr": [
+        {"date": "2026-12-17", "dateLabel": "17/12/2026", "dayOfWeek": "Thứ 5", "sr": "SR BINH DUONG", "startTime": "10:00", "endTime": "17:00", "count": 6, "note": "2 sáng - 4 chiều", "am": "Đoàn Ngọc Linh"},
+        {"date": "2026-12-18", "dateLabel": "18/12/2026", "dayOfWeek": "Thứ 6", "sr": "SR Thủ Đức", "startTime": "14:00", "endTime": "17:00", "count": 2, "note": "2 chiều", "am": "Đoàn Ngọc Linh"},
+        {"date": "2026-12-22", "dateLabel": "22/12/2026", "dayOfWeek": "Thứ 3", "sr": "SR GO VAP", "startTime": "10:00", "endTime": "17:00", "count": 5, "note": "2 sáng - 3 chiều", "am": ""},
+        {"date": "2026-12-23", "dateLabel": "23/12/2026", "dayOfWeek": "Thứ 4", "sr": "SR QUAN 7", "startTime": "10:00", "endTime": "17:00", "count": 6, "note": "2 sáng - 4 chiều", "am": ""},
+        {"date": "2026-12-25", "dateLabel": "25/12/2026", "dayOfWeek": "Thứ 6", "sr": "SR PHAN DANG LUU 2", "startTime": "10:00", "endTime": "12:00", "count": 2, "note": "2 sáng", "am": ""},
+        {"date": "2026-12-29", "dateLabel": "29/12/2026", "dayOfWeek": "Thứ 3", "sr": "SR QUẬN 12", "startTime": "14:00", "endTime": "17:00", "count": 3, "note": "3 chiều", "am": "Đoàn Ngọc Linh"},
+        {"date": "2026-12-30", "dateLabel": "30/12/2026", "dayOfWeek": "Thứ 4", "sr": "SR H. HOA THAM", "startTime": "10:00", "endTime": "17:00", "count": 4, "note": "2 sáng - 2 chiều", "am": ""},
+        {"date": "2027-01-05", "dateLabel": "05/01/2027", "dayOfWeek": "Thứ 3", "sr": "SR CMT8", "startTime": "10:00", "endTime": "17:00", "count": 4, "note": "2 sáng - 2 chiều", "am": ""},
+        {"date": "2027-01-06", "dateLabel": "06/01/2027", "dayOfWeek": "Thứ 4", "sr": "SR QUAN 6", "startTime": "14:00", "endTime": "17:00", "count": 3, "note": "3 chiều", "am": ""}
+      ],
+      "candidates": [
+        {"stt": 1, "id": 4920, "name": "Vũ Thị Ngọc Anh", "title": "Nhân viên Bán hàng", "sr": "SR BINH DUONG", "deptCode": "CP02", "date": "2026-12-17", "dateLabel": "17/12/2026", "dayOfWeek": "Thứ 5", "startTime": "10:00", "endTime": "11:00", "hireDate": "18/11/2019", "kpi": 60.0, "managerScore": 80.0, "theoryScore": 97.0},
+        {"stt": 2, "id": 6261, "name": "Nguyễn Minh Hùng", "title": "Nhân viên Bán hàng", "sr": "SR BINH DUONG", "deptCode": "CP02", "date": "2026-12-17", "dateLabel": "17/12/2026", "dayOfWeek": "Thứ 5", "startTime": "11:00", "endTime": "12:00", "hireDate": "21/02/2022", "kpi": 80.0, "managerScore": 89.0, "theoryScore": 84.0},
+        {"stt": 3, "id": 6361, "name": "Nguyễn Thị Thanh Tuyền", "title": "Nhân viên Bán hàng", "sr": "SR BINH DUONG", "deptCode": "CP02", "date": "2026-12-17", "dateLabel": "17/12/2026", "dayOfWeek": "Thứ 5", "startTime": "13:00", "endTime": "14:00", "hireDate": "21/03/2022", "kpi": 60.0, "managerScore": 92.0, "theoryScore": 80.0},
+        {"stt": 4, "id": 6595, "name": "Thái Văn Khương", "title": "Nhân viên Bán hàng", "sr": "SR BINH DUONG", "deptCode": "CP02", "date": "2026-12-17", "dateLabel": "17/12/2026", "dayOfWeek": "Thứ 5", "startTime": "14:00", "endTime": "15:00", "hireDate": "08/08/2022", "kpi": 80.0, "managerScore": 81.0, "theoryScore": 88.0},
+        {"stt": 5, "id": 6673, "name": "Lê Thế Chương", "title": "Nhân viên Bán hàng", "sr": "SR BINH DUONG", "deptCode": "CP02", "date": "2026-12-17", "dateLabel": "17/12/2026", "dayOfWeek": "Thứ 5", "startTime": "15:00", "endTime": "16:00", "hireDate": "10/10/2022", "kpi": 80.0, "managerScore": 85.0, "theoryScore": 89.0},
+        {"stt": 6, "id": 7086, "name": "Linh Thị Dương Chính", "title": "Nhân viên Bán hàng", "sr": "SR BINH DUONG", "deptCode": "CP02", "date": "2026-12-17", "dateLabel": "17/12/2026", "dayOfWeek": "Thứ 5", "startTime": "16:00", "endTime": "17:00", "hireDate": "18/12/2023", "kpi": 60.0, "managerScore": 85.0, "theoryScore": 100.0},
+        {"stt": 7, "id": 5229, "name": "Phạm Khánh Hòa", "title": "Nhân viên Bán hàng", "sr": "SR Thủ Đức", "deptCode": "CP46", "date": "2026-12-18", "dateLabel": "18/12/2026", "dayOfWeek": "Thứ 6", "startTime": "14:00", "endTime": "15:00", "hireDate": "26/10/2020", "kpi": 80.0, "managerScore": 90.0, "theoryScore": 90.0},
+        {"stt": 8, "id": 7138, "name": "Trần Đình Vũ", "title": "Nhân viên Bán hàng", "sr": "SR Thủ Đức", "deptCode": "CP46", "date": "2026-12-18", "dateLabel": "18/12/2026", "dayOfWeek": "Thứ 6", "startTime": "15:00", "endTime": "16:00", "hireDate": "03/11/2024", "kpi": 60.0, "managerScore": 87.0, "theoryScore": 84.0},
+        {"stt": 9, "id": 203, "name": "Bành Thị Thu Sương", "title": "Chuyên viên Bán hàng", "sr": "SR GO VAP", "deptCode": "CP08", "date": "2026-12-22", "dateLabel": "22/12/2026", "dayOfWeek": "Thứ 3", "startTime": "10:00", "endTime": "11:00", "hireDate": "06/05/2008", "kpi": 40.0, "managerScore": 65.0, "theoryScore": 89.5},
+        {"stt": 10, "id": 1168, "name": "Phạm Thanh Tuấn", "title": "Nhân viên Bán hàng", "sr": "SR GO VAP", "deptCode": "CP08", "date": "2026-12-22", "dateLabel": "22/12/2026", "dayOfWeek": "Thứ 3", "startTime": "11:00", "endTime": "12:00", "hireDate": "25/08/2014", "kpi": 80.0, "managerScore": 83.0, "theoryScore": 97.0},
+        {"stt": 11, "id": 2577, "name": "Tiền Trọng Nghĩa", "title": "Nhân viên Bán hàng", "sr": "SR GO VAP", "deptCode": "CP08", "date": "2026-12-22", "dateLabel": "22/12/2026", "dayOfWeek": "Thứ 3", "startTime": "13:00", "endTime": "14:00", "hireDate": "14/03/2018", "kpi": 60.0, "managerScore": 77.0, "theoryScore": 97.5},
+        {"stt": 12, "id": 3408, "name": "Trần Ngọc Duy", "title": "Nhân viên Bán hàng", "sr": "SR GO VAP", "deptCode": "CP08", "date": "2026-12-22", "dateLabel": "22/12/2026", "dayOfWeek": "Thứ 3", "startTime": "14:00", "endTime": "15:00", "hireDate": "27/08/2018", "kpi": 40.0, "managerScore": 79.0, "theoryScore": 94.0},
+        {"stt": 13, "id": 7091, "name": "Nguyễn Ngọc Thanh Điền", "title": "Nhân viên Bán hàng", "sr": "SR GO VAP", "deptCode": "CP08", "date": "2026-12-22", "dateLabel": "22/12/2026", "dayOfWeek": "Thứ 3", "startTime": "15:00", "endTime": "16:00", "hireDate": "21/12/2023", "kpi": 60.0, "managerScore": 66.0, "theoryScore": 94.0},
+        {"stt": 14, "id": 378, "name": "Huỳnh Thị Thanh Thảo", "title": "Nhân viên Bán hàng", "sr": "SR QUAN 7", "deptCode": "CP07", "date": "2026-12-23", "dateLabel": "23/12/2026", "dayOfWeek": "Thứ 4", "startTime": "10:00", "endTime": "11:00", "hireDate": "29/03/2010", "kpi": 60.0, "managerScore": 75.0, "theoryScore": 72.0},
+        {"stt": 15, "id": 605, "name": "Nguyễn Trường An", "title": "Chuyên viên Bán hàng", "sr": "SR QUAN 7", "deptCode": "CP07", "date": "2026-12-23", "dateLabel": "23/12/2026", "dayOfWeek": "Thứ 4", "startTime": "11:00", "endTime": "12:00", "hireDate": "28/03/2011", "kpi": 80.0, "managerScore": 75.0, "theoryScore": 86.0},
+        {"stt": 16, "id": 6035, "name": "Đào Gia Quyền", "title": "Nhân viên Bán hàng", "sr": "SR QUAN 7", "deptCode": "CP07", "date": "2026-12-23", "dateLabel": "23/12/2026", "dayOfWeek": "Thứ 4", "startTime": "13:00", "endTime": "14:00", "hireDate": "11/01/2021", "kpi": 60.0, "managerScore": 65.0, "theoryScore": 92.0},
+        {"stt": 17, "id": 6557, "name": "Lê Thiên Phước Hải", "title": "Nhân viên Bán hàng", "sr": "SR QUAN 7", "deptCode": "CP07", "date": "2026-12-23", "dateLabel": "23/12/2026", "dayOfWeek": "Thứ 4", "startTime": "14:00", "endTime": "15:00", "hireDate": "07/04/2022", "kpi": 80.0, "managerScore": 70.0, "theoryScore": 79.0},
+        {"stt": 18, "id": 7004, "name": "Võ Thùy Bân", "title": "Nhân viên Bán hàng", "sr": "SR QUAN 7", "deptCode": "CP07", "date": "2026-12-23", "dateLabel": "23/12/2026", "dayOfWeek": "Thứ 4", "startTime": "15:00", "endTime": "16:00", "hireDate": "10/02/2023", "kpi": 80.0, "managerScore": 79.0, "theoryScore": 66.0},
+        {"stt": 19, "id": 7131, "name": "Nguyễn Hoàng Nguyên", "title": "Nhân viên Bán hàng", "sr": "SR QUAN 7", "deptCode": "CP07", "date": "2026-12-23", "dateLabel": "23/12/2026", "dayOfWeek": "Thứ 4", "startTime": "16:00", "endTime": "17:00", "hireDate": "03/05/2024", "kpi": 80.0, "managerScore": 75.0, "theoryScore": 74.0},
+        {"stt": 20, "id": 2559, "name": "Lê Trương Minh Hiếu", "title": "Nhân viên Bán hàng", "sr": "SR PHAN DANG LUU 2", "deptCode": "CP62", "date": "2026-12-25", "dateLabel": "25/12/2026", "dayOfWeek": "Thứ 6", "startTime": "14:00", "endTime": "15:00", "hireDate": "03/12/2018", "kpi": 100.0, "managerScore": 75.0, "theoryScore": 85.0},
+        {"stt": 21, "id": 7037, "name": "Bùi Trương Quốc Toàn", "title": "Nhân viên Bán hàng", "sr": "SR PHAN DANG LUU 2", "deptCode": "CP62", "date": "2026-12-25", "dateLabel": "25/12/2026", "dayOfWeek": "Thứ 6", "startTime": "15:00", "endTime": "16:00", "hireDate": "24/10/2023", "kpi": 80.0, "managerScore": 80.0, "theoryScore": 74.5},
+        {"stt": 22, "id": 7365, "name": "Nguyễn Quốc Anh Phong", "title": "Nhân viên Bán hàng", "sr": "SR QUẬN 12", "deptCode": "CP64", "date": "2026-12-29", "dateLabel": "29/12/2026", "dayOfWeek": "Thứ 3", "startTime": "14:00", "endTime": "15:00", "hireDate": "09/12/2024", "kpi": 40.0, "managerScore": 82.0, "theoryScore": 95.0},
+        {"stt": 23, "id": 7225, "name": "Trần Trọng Vĩ", "title": "Nhân viên Bán hàng", "sr": "SR QUẬN 12", "deptCode": "CP64", "date": "2026-12-29", "dateLabel": "29/12/2026", "dayOfWeek": "Thứ 3", "startTime": "15:00", "endTime": "16:00", "hireDate": "24/09/2024", "kpi": 100.0, "managerScore": 87.0, "theoryScore": 93.0},
+        {"stt": 24, "id": 7468, "name": "Bùi Tiến Tài", "title": "Nhân viên Bán hàng", "sr": "SR QUẬN 12", "deptCode": "CP64", "date": "2026-12-29", "dateLabel": "29/12/2026", "dayOfWeek": "Thứ 3", "startTime": "16:00", "endTime": "17:00", "hireDate": "24/02/2025", "kpi": 80.0, "managerScore": 83.0, "theoryScore": 94.0},
+        {"stt": 25, "id": 1115, "name": "Phạm Minh Thành", "title": "Nhân viên Bán hàng", "sr": "SR H. HOA THAM", "deptCode": "CP40", "date": "2026-12-30", "dateLabel": "30/12/2026", "dayOfWeek": "Thứ 4", "startTime": "10:00", "endTime": "11:00", "hireDate": "05/05/2014", "kpi": 60.0, "managerScore": 88.0, "theoryScore": 85.0},
+        {"stt": 26, "id": 6287, "name": "Nguyễn Hoàng Hiếu", "title": "Nhân viên Bán hàng", "sr": "SR H. HOA THAM", "deptCode": "CP40", "date": "2026-12-30", "dateLabel": "30/12/2026", "dayOfWeek": "Thứ 4", "startTime": "11:00", "endTime": "12:00", "hireDate": "03/01/2022", "kpi": 60.0, "managerScore": 85.0, "theoryScore": 94.0},
+        {"stt": 27, "id": 6667, "name": "Lê Tấn Thọ", "title": "Nhân viên Bán hàng", "sr": "SR H. HOA THAM", "deptCode": "CP40", "date": "2026-12-30", "dateLabel": "30/12/2026", "dayOfWeek": "Thứ 4", "startTime": "14:00", "endTime": "15:00", "hireDate": "10/04/2022", "kpi": 60.0, "managerScore": 81.0, "theoryScore": 91.0},
+        {"stt": 28, "id": 7416, "name": "Phạm Hoàng Lộc", "title": "Nhân viên Bán hàng", "sr": "SR H. HOA THAM", "deptCode": "CP40", "date": "2026-12-30", "dateLabel": "30/12/2026", "dayOfWeek": "Thứ 4", "startTime": "15:00", "endTime": "16:00", "hireDate": "14/11/2024", "kpi": 60.0, "managerScore": 67.0, "theoryScore": 94.0},
+        {"stt": 29, "id": 633, "name": "Nguyễn Thị Minh Thoa", "title": "Chuyên viên Bán hàng", "sr": "SR CMT8", "deptCode": "CP58", "date": "2027-01-05", "dateLabel": "05/01/2027", "dayOfWeek": "Thứ 3", "startTime": "10:00", "endTime": "11:00", "hireDate": "06/08/2011", "kpi": 100.0, "managerScore": 89.0, "theoryScore": 100.0},
+        {"stt": 30, "id": 6134, "name": "Phạm Trọng Dũng", "title": "Nhân viên Bán hàng", "sr": "SR CMT8", "deptCode": "CP58", "date": "2027-01-05", "dateLabel": "05/01/2027", "dayOfWeek": "Thứ 3", "startTime": "11:00", "endTime": "12:00", "hireDate": "29/11/2021", "kpi": 80.0, "managerScore": 87.0, "theoryScore": 94.0},
+        {"stt": 31, "id": 6955, "name": "Nguyễn Xuân Thành", "title": "Nhân viên Bán hàng", "sr": "SR CMT8", "deptCode": "CP58", "date": "2027-01-05", "dateLabel": "05/01/2027", "dayOfWeek": "Thứ 3", "startTime": "14:00", "endTime": "15:00", "hireDate": "21/08/2023", "kpi": 80.0, "managerScore": 87.0, "theoryScore": 88.0},
+        {"stt": 32, "id": 6956, "name": "Đoàn Văn Quốc", "title": "Nhân viên Bán hàng", "sr": "SR CMT8", "deptCode": "CP58", "date": "2027-01-05", "dateLabel": "05/01/2027", "dayOfWeek": "Thứ 3", "startTime": "15:00", "endTime": "16:00", "hireDate": "23/08/2023", "kpi": 60.0, "managerScore": 85.0, "theoryScore": 100.0},
+        {"stt": 33, "id": 1621, "name": "Hầu Quốc Hải", "title": "Nhân viên Bán hàng", "sr": "SR QUAN 6", "deptCode": "CP05", "date": "2027-01-06", "dateLabel": "06/01/2027", "dayOfWeek": "Thứ 4", "startTime": "14:00", "endTime": "15:00", "hireDate": "23/02/2017", "kpi": 80.0, "managerScore": 75.0, "theoryScore": 100.0},
+        {"stt": 34, "id": 7359, "name": "Nguyễn Anh Tuấn", "title": "Nhân viên Bán hàng", "sr": "SR QUAN 6", "deptCode": "CP05", "date": "2027-01-06", "dateLabel": "06/01/2027", "dayOfWeek": "Thứ 4", "startTime": "15:00", "endTime": "16:00", "hireDate": "09/06/2024", "kpi": 60.0, "managerScore": 80.0, "theoryScore": 98.0},
+        {"stt": 35, "id": 7368, "name": "Nguyễn Thị Thu Phượng", "title": "Nhân viên Bán hàng", "sr": "SR QUAN 6", "deptCode": "CP05", "date": "2027-01-06", "dateLabel": "06/01/2027", "dayOfWeek": "Thứ 4", "startTime": "16:00", "endTime": "17:00", "hireDate": "14/09/2024", "kpi": 60.0, "managerScore": 79.0, "theoryScore": 98.0}
+      ],
+      "objectionQs": [
+        {"id": "OBJ-1", "num": 1, "text": "Khách so sánh giá với đối thủ: 'Giả sử bạn đang tư vấn cho một khách hàng về một mẫu laptop mới. Sau khi nghe bạn trình bày, khách hàng nói rằng họ thấy cùng mẫu này ở cửa hàng đối thủ với giá rẻ hơn 1 triệu đồng. Trong tình huống đó, bạn sẽ xử lý như thế nào để thuyết phục khách hàng mua hàng tại cửa hàng của bạn?'", "group": 1, "goal": "Xử lý phản đối, nhấn mạnh giá trị", "rubric": "1. Lắng nghe & xác nhận (0–2) | 2. Lợi thế khác biệt (0–3) | 3. Thuyết phục (0–3) | 4. Đề xuất phương án (0–2)", "sample": "“Em hiểu ạ, đúng là bên X có giá tốt, nhưng ở bên em, anh/chị được bảo hành chính hãng 24 tháng, kèm hỗ trợ cài đặt & bảo trì trọn đời. Hôm nay em tặng thêm balo trị giá 500k và hỗ trợ trả góp 0%...”"},
+        {"id": "OBJ-2", "num": 2, "text": "Khách so sánh giá với các kênh bán: 'Giả sử bạn đang tư vấn cho một khách hàng về một mẫu laptop mới. Sau khi nghe bạn trình bày, khách hàng nói rằng họ thấy cùng mẫu này ở gian hàng Shopee của Phong Vũ có giá rẻ hơn và có quà tặng kèm. Trong tình huống đó, bạn sẽ xử lý như thế nào?'", "group": 1, "goal": "Xử lý phản đối kênh bán, nhấn mạnh giá trị dịch vụ tại Showroom", "rubric": "1. Lắng nghe & xác nhận (0–2) | 2. Lợi thế khác biệt (0–3) | 3. Thuyết phục (0–3) | 4. Đề xuất phương án (0–2)", "sample": "“Dạ giá trên sàn TMĐT có thể chênh nhẹ tùy chương trình trợ giá của sàn, nhưng khi mua trực tiếp tại Showroom Phong Vũ, anh/chị được kiểm tra ngoại quan – test máy nguyên seal tại chỗ, hỗ trợ cài đặt phần mềm trọn đời, xuất hóa đơn VAT ngay và đổi trả trực tiếp tại cửa hàng.”"},
+        {"id": "OBJ-3", "num": 3, "text": "Khách đổi trả không lỗi: 'Một khách hàng vừa mua một chiếc laptop tại cửa hàng, sử dụng được 2 ngày và quay lại yêu cầu đổi sang mẫu khác vì không thích nữa, dù sản phẩm không bị lỗi. Bạn sẽ xử lý như thế nào để vừa giữ được sự hài lòng của khách, vừa tuân thủ chính sách của cửa hàng?'", "group": 2, "goal": "Giải thích chính sách, giữ thiện cảm", "rubric": "1. Giải thích chính sách (0–3) | 2. Ngôn ngữ khéo (0–2) | 3. Giải pháp thay thế (0–3) | 4. Thiện chí (0–2)", "sample": "Giải thích khéo quy định đổi trả hàng nguyên vẹn theo chính sách Phong Vũ (mức phí khấu hao/thu cũ đổi mới nếu đã kích hoạt), đồng cảm nhu cầu sử dụng chưa hợp và hỗ trợ phương án nâng cấp tiết kiệm nhất."},
+        {"id": "OBJ-4", "num": 4, "text": "Khách đổi trả sản phẩm lỗi: 'Một khách hàng vừa mua một chiếc laptop tại cửa hàng, sử dụng được 2 ngày và quay lại yêu cầu đổi sản phẩm do bị lỗi, yêu cầu phải đổi máy mới ngay lập tức, không chấp nhận chờ gửi sản phẩm đi thẩm định. Bạn sẽ xử lý như thế nào?'", "group": 2, "goal": "Xử lý khiếu nại lỗi kỹ thuật, giải thích quy trình thẩm định & giữ chân khách", "rubric": "1. Giải thích chính sách (0–3) | 2. Ngôn ngữ khéo (0–2) | 3. Phương án hỗ trợ (0–3) | 4. Giữ thiện chí (0–2)", "sample": "“Dạ em rất hiểu sự bất tiện của anh/chị khi máy mới mua đã gặp lỗi. Kỹ thuật viên cần kiểm tra xác nhận lỗi phần cứng trong khoảng 30–60 phút để làm biên bản đổi mới nguyên seal cho mình. Em xin mời anh/chị dùng nước trong lúc em ưu tiên chuyển máy qua quầy kỹ thuật kiểm tra ngay bây giờ ạ.”"},
+        {"id": "OBJ-5", "num": 5, "text": "Khách phàn nàn vì chờ lâu: 'Bạn đang tư vấn cho một khách hàng thì có một khách khác đến phàn nàn vì đã chờ quá lâu để được hỗ trợ. Khách tỏ ra khó chịu và nói rằng dịch vụ của cửa hàng quá chậm. Bạn sẽ xử lý như thế nào để làm dịu khách, giữ hình ảnh cửa hàng và không làm gián đoạn quá trình bán hàng?'", "group": 3, "goal": "Xử lý cảm xúc, giữ chân khách", "rubric": "1. Xin lỗi & thừa nhận (0–3) | 2. Trấn an & ưu tiên (0–3) | 3. Giữ thiện chí (0–2) | 4. Bán hàng (0–2)", "sample": "“Em xin lỗi vì để anh/chị đợi lâu. Em sẽ ưu tiên tư vấn ngay bây giờ hoặc nhờ đồng nghiệp hỗ trợ ngay để mình không mất thời gian.”"}
+      ],
+      "salesQs": [
+        {"id": "SAL-1", "num": 1, "text": "Khách không rành công nghệ: 'Bạn đang tư vấn cho một khách hàng lớn tuổi muốn mua laptop AI, nhưng họ nói rằng họ không rành công nghệ và chỉ cần máy dễ dùng, gọn nhẹ, pin lâu. Bạn sẽ tư vấn như thế nào để giúp khách chọn sản phẩm phù hợp và cảm thấy yên tâm khi mua hàng?'", "goal": "Khai thác nhu cầu, tư vấn dễ hiểu", "rubric": "1. Xác định nhu cầu (0–3) | 2. Ngôn ngữ đơn giản (0–3) | 3. Lựa chọn phù hợp (0–2) | 4. Thái độ tin cậy (0–2)", "sample": "“Dạ, cô chú muốn máy pin lâu, màn hình lớn để đọc rõ hơn, dễ dùng, phải không ạ? Con sẽ chọn mẫu này, chỉ cần bấm nút là dùng được ngay, máy nhẹ, pin dùng cả ngày dài.”"},
+        {"id": "SAL-2", "num": 2, "text": "Khách muốn trả góp nhưng hồ sơ không được duyệt: 'Một khách hàng rất thích một mẫu điện thoại cao cấp và muốn mua trả góp. Tuy nhiên, sau khi kiểm tra hồ sơ, bên tài chính thông báo không duyệt hồ sơ của khách hàng. Trong tình huống này, bạn sẽ xử lý như thế nào?'", "goal": "Linh hoạt giải pháp, giữ khách", "rubric": "1. Xác nhận vấn đề (0–2) | 2. Giải pháp thay thế (0–4) | 3. Duy trì thiện chí (0–2) | 4. Kết thúc hợp lý (0–2)", "sample": "Giữ tế nhị trước mặt khách, gợi ý thử công ty tài chính thứ 2, thanh toán trả góp 0% qua thẻ tín dụng, tăng mức trả trước để dễ duyệt hoặc giới thiệu model cùng phân khúc vừa ngân sách."},
+        {"id": "SAL-3", "num": 3, "text": "Khách “rành công nghệ” hỏi khó: 'Bạn đang tư vấn một mẫu laptop mới thì gặp khách hàng rất rành công nghệ. Họ liên tục đặt những câu hỏi chuyên sâu như: cấu trúc của chip, tốc độ đọc ghi bộ nhớ bao nhiêu, khả năng tối ưu hiệu năng khi chơi game nặng… Nếu bạn không chắc chắn về một số thông tin, bạn sẽ xử lý tình huống này như thế nào?'", "goal": "Kiến thức sản phẩm, ứng biến khi không biết", "rubric": "1. Xử lý khéo (0–3) | 2. Liên kết nhu cầu (0–3) | 3. Tự tin & tích cực (0–2) | 4. Bán hàng (0–2)", "sample": "“Thông số chi tiết em xin phép tra cứu datasheet hãng để gửi anh chính xác ngay, còn về hiệu năng thực tế mẫu này chạy chip mới nhất, tản nhiệt 2 quạt nên chiến game nặng rất ổn định ạ.”"},
+        {"id": "SAL-4", "num": 4, "text": "Khách muốn sản phẩm không còn hàng: 'Một khách hàng đến cửa hàng hỏi mua một mẫu tai nghe cao cấp, nhưng sản phẩm đó hiện đã hết hàng và chưa có lịch nhập lại cụ thể. Khách tỏ ra thất vọng và hỏi bạn có thể làm gì để giúp họ. Bạn sẽ xử lý như thế nào?'", "goal": "Đồng cảm & chuyển hướng sản phẩm tương đương", "rubric": "1. Đồng cảm & xác nhận (0–2) | 2. Đề xuất tương đương (0–4) | 3. Thuyết phục hợp lý (0–2) | 4. Thái độ tích cực (0–2)", "sample": "“Em hiểu cảm giác của anh/chị khi tìm đúng mẫu mình thích mà đang tạm hết. Hiện bên em có mẫu đời mới hơn cùng phân khúc, pin lâu hơn 30% và đang có ưu đãi giảm giá trực tiếp, em mời anh/chị nghe thử ạ.”"},
+        {"id": "SAL-5", "num": 5, "text": "Khách trả giá thấp hơn nhiều so với niêm yết: 'Một khách hàng rất quan tâm đến một mẫu laptop, nhưng khi nghe giá niêm yết, họ trả giá thấp hơn nhiều so với giá bán thực tế. Họ nói rằng đã thấy sản phẩm này ở nơi khác rẻ hơn và yêu cầu bạn giảm giá mạnh. Bạn sẽ xử lý như thế nào?'", "goal": "Bảo vệ giá trị sản phẩm & chính sách giá", "rubric": "1. Giữ giá trị sản phẩm (0–3) | 2. Đàm phán khéo (0–3) | 3. Giải pháp cộng thêm (0–2) | 4. Kết thúc tích cực (0–2)", "sample": "“Giá hiện tại đã niêm yết tốt nhất cho hàng chính hãng mới 100% bảo hành 24 tháng. Nếu mua hôm nay em hỗ trợ áp thêm voucher phụ kiện và trả góp 0% để tối ưu chi phí cho mình ạ.”"},
+        {"id": "SAL-6", "num": 6, "text": "Khách muốn mua nhưng người quyết định không có mặt: 'Một khách hàng đến cửa hàng để xem sản phẩm, rất ưng ý và muốn mua, nhưng nói rằng phải hỏi ý kiến người thân (vợ/chồng/con/em...) mới quyết định được. Người đó hiện không có mặt. Bạn sẽ làm gì để không bỏ lỡ cơ hội bán hàng?'", "goal": "Khai thác trì hoãn & chốt giữ đơn", "rubric": "1. Khai thác lý do trì hoãn (0–2) | 2. Tạo cấp bách hợp lý (0–3) | 3. Giữ đơn (0–3) | 4. Thái độ hỗ trợ (0–2)", "sample": "“Để đảm bảo còn đúng mẫu và giữ ưu đãi hôm nay, mình có thể đặt cọc giữ hàng (hoàn cọc 100% nếu đổi ý), hoặc em gọi video tư vấn nhanh cùng anh/chị nhà mình luôn ạ.”"},
+        {"id": "SAL-7", "num": 7, "text": "Khách hàng quan tâm 2 sản phẩm có cùng mức giá, khác thương hiệu: 'Giả sử khách hàng đang phân vân giữa hai sản phẩm có cùng mức giá nhưng khác thương hiệu. Họ hỏi bạn: Hai cái này giống nhau về giá, thì nên chọn cái nào? Bạn sẽ xử lý như thế nào?'", "goal": "Khai thác ưu tiên sử dụng, so sánh điểm mạnh cốt lõi từng thương hiệu", "rubric": "1. Đặt câu hỏi phân loại nhu cầu (0–3) | 2. So sánh điểm mạnh từng hãng khách quan (0–3) | 3. Chốt gợi ý phù hợp nhất (0–2) | 4. Thái độ tư vấn công tâm (0–2)", "sample": "“Cùng tầm giá này, hãng A nổi bật về thiết kế mỏng nhẹ, màn hình đẹp và pin trâu cho công việc di chuyển; còn hãng B mạnh hơn về hiệu năng tản nhiệt và độ bền bàn phím. Anh/chị ưu tiên mang đi lại nhiều hay làm tác vụ nặng tại chỗ để em chọn mẫu tối ưu nhất ạ?”"},
+        {"id": "SAL-8", "num": 8, "text": "Khách hàng quan tâm 2 sản phẩm cùng thương hiệu, chênh lệch mức giá: 'Khách hàng đang cân nhắc giữa hai sản phẩm cùng thương hiệu: một sản phẩm giá cao hơn, một sản phẩm giá thấp hơn. Họ hỏi bạn: Hai cái này cùng hãng nhưng khác nhau chỗ nào mà giá lại chênh lệch vậy? Bạn sẽ tư vấn thế nào?'", "goal": "Giải thích giá trị gia tăng của phiên bản cao hơn, tư vấn đúng ngân sách", "rubric": "1. Chỉ rõ điểm nâng cấp cốt lõi (0–3) | 2. Quy đổi lợi ích sang trải nghiệm thực tế (0–3) | 3. Gợi ý chọn theo nhu cầu thật (0–2) | 4. Không ép mua bản đắt (0–2)", "sample": "“Cùng một hãng nhưng bản cao hơn được nâng cấp màn hình chuẩn màu 100% sRGB, vỏ kim loại tản nhiệt tốt hơn và cổng Thunderbolt sạc nhanh. Nếu anh/chị chỉ làm văn phòng cơ bản thì bản tiêu chuẩn đã rất mượt và tiết kiệm; còn nếu dùng lâu dài 3–4 năm thì bản nâng cấp sẽ đáng tiền hơn nhiều ạ.”"},
+        {"id": "SAL-9", "num": 9, "text": "Khách hàng quan tâm 2 sản phẩm cùng cấu hình cơ bản, khác mức giá: 'Khách hàng đang xem hai sản phẩm có cùng cấu hình cơ bản (ví dụ: cùng RAM, bộ nhớ, chip xử lý…), nhưng giá lại chênh lệch. Họ hỏi bạn: Sao giống nhau mà cái này lại mắc hơn? Bạn sẽ tư vấn thế nào?'", "goal": "Giải thích các yếu tố ẩn sau cấu hình (build, màn hình, tản nhiệt, bảo hành)", "rubric": "1. Thừa nhận thông số cơ bản tương đồng (0–2) | 2. Phân tích yếu tố ẩn: màn hình, build, tản nhiệt, pin (0–4) | 3. Liên hệ độ bền & trải nghiệm lâu dài (0–2) | 4. Thuyết phục tự nhiên (0–2)", "sample": "“Dạ đúng là cùng chip và RAM, nhưng mức giá chênh nhau nằm ở chất lượng tấm nền màn hình chống chói tốt hơn, hệ thống quạt kép tản nhiệt giúp máy chạy ổn định không bị bóp hiệu năng, cùng khung vỏ chắc chắn và gói bảo hành tận nơi ạ.”"}
+      ]
+    };
+
+    const CRITERIA = [
+      { id: 'c1_1', group: '1. NĂNG LỰC CỐT LÕI (30đ)', name: '1.1 Kỹ năng giao tiếp', max: 10, m1: '0-6đ: Giao tiếp rời rạc, chưa tạo thiện cảm.', m2: '6-8đ: Truyền đạt rõ ràng, lắng nghe đúng trọng tâm.', m3: '8-10đ: Giao tiếp linh hoạt, truyền cảm hứng.' },
+      { id: 'c1_2', group: '1. NĂNG LỰC CỐT LÕI (30đ)', name: '1.2 Tận tâm vì lợi ích khách hàng', max: 10, m1: '0-6đ: Làm theo yêu cầu cơ bản, ít chủ động.', m2: '6-8đ: Chủ động tìm hiểu nhu cầu, hỗ trợ chu đáo.', m3: '8-10đ: Luôn đặt lợi ích KH lên đầu, tạo niềm tin lâu dài.' },
+      { id: 'c1_3', group: '1. NĂNG LỰC CỐT LÕI (30đ)', name: '1.3 Hợp tác, kết nối đội nhóm', max: 10, m1: '0-6đ: Làm việc riêng lẻ, ít phối hợp.', m2: '6-8đ: Hợp tác tốt, sẵn sàng hỗ trợ khi được yêu cầu.', m3: '8-10đ: Tích cực kết nối, chia sẻ kinh nghiệm & giải pháp.' },
+      { id: 'c2_1', group: '2. NĂNG LỰC CHUYÊN MÔN (50đ)', name: '2.1 Lắng nghe & xác định vấn đề trọng tâm', max: 10, m1: '0-6đ: Không nắm rõ nhu cầu khách, hỏi lan man.', m2: '6-8đ: Biết đặt câu hỏi làm rõ nhu cầu chính.', m3: '8-10đ: Phân tích nhanh, xác định đúng trọng tâm.' },
+      { id: 'c2_2', group: '2. NĂNG LỰC CHUYÊN MÔN (50đ)', name: '2.2 Đề xuất giải pháp phù hợp', max: 10, m1: '0-6đ: Giới thiệu SP chung chung, chưa bám nhu cầu.', m2: '6-8đ: Đề xuất SP phù hợp, có dẫn chứng thuyết phục.', m3: '8-10đ: Tư vấn sáng tạo, nhiều lựa chọn linh hoạt.' },
+      { id: 'c2_3', group: '2. NĂNG LỰC CHUYÊN MÔN (50đ)', name: '2.3 Xử lý phản đối, trả lời thuyết phục', max: 15, m1: '0-9đ: Trả lời lúng túng, dễ mất kiểm soát.', m2: '9-12đ: Bình tĩnh, trả lời rõ ràng, giữ thiện cảm.', m3: '12-15đ: Linh hoạt, biến phản đối thành cơ hội chốt đơn.' },
+      { id: 'c2_4', group: '2. NĂNG LỰC CHUYÊN MÔN (50đ)', name: '2.4 Dịch vụ khách hàng & chăm sóc sau bán', max: 15, m1: '0-9đ: Ít theo dõi khách sau mua, xử lý chậm.', m2: '9-12đ: Chủ động liên hệ, đảm bảo khách hài lòng.', m3: '12-15đ: Theo dõi định kỳ, tạo quan hệ thân thiết.' },
+      { id: 'c3_1', group: '3. NĂNG LỰC BỔ TRỢ (20đ)', name: '3.1 Đào tạo nhân viên mới', max: 10, m1: '0-6đ: Hướng dẫn sơ sài, thiếu kiên nhẫn.', m2: '6-8đ: Hướng dẫn cơ bản, giúp NV mới hòa nhập.', m3: '8-10đ: Có kế hoạch hướng dẫn rõ ràng, theo sát.' },
+      { id: 'c3_2', group: '3. NĂNG LỰC BỔ TRỢ (20đ)', name: '3.2 Tiếng Anh giao tiếp trong bán hàng', max: 10, m1: '0-6đ: Gặp khó khăn khi trao đổi với khách nước ngoài.', m2: '6-8đ: Giao tiếp cơ bản, hiểu yêu cầu đơn giản.', m3: '8-10đ: Giao tiếp tự tin, giới thiệu SP lưu loát.' }
+    ];
+
+    const QUICK_TAGS = [
+      'Tư vấn bám sát nhu cầu (FABE)',
+      'Xử lý từ chối bình tĩnh, khéo léo',
+      'Thái độ tự tin, cầu thị',
+      'Cần rèn thêm kỹ năng đặt câu hỏi SPIN',
+      'Chưa khai thác nhu cầu ẩn',
+      'Kiến thức sản phẩm vững',
+      'Cần bồi dưỡng thêm Tiếng Anh giao tiếp',
+      'Tiềm năng làm Mentor / CVBH'
+    ];
+
+    // ==================== 2. PERSISTENT STATE & SAFETY SNAPSHOT ENGINE ====================
+    const STORAGE_KEY = 'PV_ASSESSMENT_HUB_2026_V2';
+    const SNAPSHOTS_KEY = 'PV_ASSESSMENT_HUB_2026_SNAPSHOTS';
+    const GAS_URL_KEY = 'PV_ASSESSMENT_HUB_2026_GAS_URL';
+
+    let appState = {
+      selectedSr: 'SR BINH DUONG',
+      selectedCandidateId: 4920,
+      activeAssessor: 'CVDT1',
+      blindMode: true,
+      srAmOverrides: {},
+      drawnSalesBySr: {},
+      evaluations: {}
+    };
+
+    let snapshots = [];
+    let gasUrl = '';
+
+    function loadAllState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          appState = { ...appState, ...parsed };
+        }
+        const savedSnaps = localStorage.getItem(SNAPSHOTS_KEY);
+        if (savedSnaps) snapshots = JSON.parse(savedSnaps);
+        gasUrl = localStorage.getItem(GAS_URL_KEY) || '';
+      } catch (e) {
+        console.error('Load state error:', e);
+      }
+      INITIAL_DATA.candidates.forEach(c => {
+        if (!appState.evaluations[c.id]) {
+          appState.evaluations[c.id] = createEmptyEvaluation();
+        }
+      });
+    }
+
+    function createEmptyEvaluation() {
+      const emptyCriteria = {};
+      CRITERIA.forEach(cr => emptyCriteria[cr.id] = 0);
+      return {
+        status: 'Chờ thi',
+        objQId: 'OBJ-1',
+        salesQId: null,
+        revealed: false,
+        note: '',
+        scores: {
+          CVDT1: { submitted: false, criteria: { ...emptyCriteria } },
+          CVDT2: { submitted: false, criteria: { ...emptyCriteria } },
+          AM: { submitted: false, criteria: { ...emptyCriteria } }
+        }
+      };
+    }
+
+    function saveState(syncCandidateId = null) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        showToast('Cảnh báo: Bộ nhớ trình duyệt đầy, hãy tải file JSON sao lưu!', '⚠️');
+      }
+      if (gasUrl && syncCandidateId) {
+        syncCandidateToCloud(syncCandidateId);
+      }
+    }
+
+    function createSnapshot(reasonLabel) {
+      const snap = {
+        id: 'SNAP-' + Date.now(),
+        timestamp: new Date().toLocaleString('vi-VN'),
+        reason: reasonLabel,
+        data: JSON.stringify(appState)
+      };
+      snapshots.unshift(snap);
+      if (snapshots.length > 25) snapshots = snapshots.slice(0, 25);
+      localStorage.setItem(SNAPSHOTS_KEY, JSON.stringify(snapshots));
+      updateDashboardStats();
+    }
+
+    function restoreSnapshot(snapId) {
+      const snap = snapshots.find(s => s.id === snapId);
+      if (!snap) return;
+      if (!confirm(`Bạn muốn khôi phục toàn bộ dữ liệu về mốc "${snap.reason}" (${snap.timestamp})?`)) return;
+      createSnapshot('Tự động lưu trước khi khôi phục mốc cũ');
+      appState = JSON.parse(snap.data);
+      saveState();
+      renderAll();
+      closeBackupModal();
+      showToast('Đã khôi phục dữ liệu thành công!', '🛡️');
+    }
+
+    // ==================== 3. CLOUD SYNC (GOOGLE APPS SCRIPT) ====================
+    async function syncCandidateToCloud(candidateId) {
+      if (!gasUrl) return;
+      const cand = INITIAL_DATA.candidates.find(c => c.id === candidateId);
+      const ev = appState.evaluations[candidateId];
+      if (!cand || !ev) return;
+
+      updateSyncIndicator('syncing');
+      try {
+        const avg = calcInterviewAvg(ev);
+        await fetch(gasUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'UPDATE_STATE',
+            candidateId: cand.id,
+            status: ev.status,
+            q1Id: ev.objQId,
+            q2Id: ev.salesQId,
+            revealed: ev.revealed,
+            finalAvgScore: avg !== null ? avg.toFixed(2) : ''
+          })
+        });
+        updateSyncIndicator('ok');
+      } catch (err) {
+        updateSyncIndicator('offline');
+      }
+    }
+
+    async function syncAssessorScoreToCloud(candidateId, roleKey) {
+      if (!gasUrl) return;
+      const cand = INITIAL_DATA.candidates.find(c => c.id === candidateId);
+      const ev = appState.evaluations[candidateId];
+      const srObj = INITIAL_DATA.scheduleSr.find(s => s.sr === cand.sr);
+      const amName = appState.srAmOverrides[cand.sr] ?? srObj?.am ?? 'AM Khu vực';
+      const roleNames = {
+        CVDT1: 'Lê Hoàng Thiện (CVĐT 1)',
+        CVDT2: 'Võ Minh Trí (CVĐT 2)',
+        AM: `${amName || 'Chưa phân AM'} (AM)`
+      };
+      const total = calcAssessorTotal(ev.scores[roleKey].criteria);
+
+      updateSyncIndicator('syncing');
+      try {
+        await fetch(gasUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'SUBMIT_SCORE',
+            candidateId: cand.id,
+            candidateName: cand.name,
+            showroom: cand.sr,
+            assessorRole: roleKey,
+            assessorName: roleNames[roleKey],
+            totalScore: total,
+            criteria: ev.scores[roleKey].criteria,
+            note: ev.note
+          })
+        });
+        updateSyncIndicator('ok');
+      } catch (err) {
+        updateSyncIndicator('offline');
+      }
+    }
+
+    function updateSyncIndicator(state) {
+      const dot = document.getElementById('sync-dot');
+      const label = document.getElementById('sync-label');
+      if (state === 'syncing') {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-300 animate-ping';
+        label.textContent = 'Đang đồng bộ...';
+      } else if (state === 'ok') {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        label.textContent = 'Đã đồng bộ Cloud';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        label.textContent = 'An toàn (Local + Backup)';
+      }
+    }
+
+    // ==================== 4. CALCULATIONS & HELPERS ====================
+    function calcTenure(hireDateStr) {
+      if (!hireDateStr) return '—';
+      const parts = hireDateStr.split('/');
+      if (parts.length !== 3) return hireDateStr;
+      const d = new Date(Number(parts[2]), Number(parts[1]) - 1, Number(parts[0]));
+      const ref = new Date(2026, 11, 17);
+      const years = ((ref - d) / (1000 * 60 * 60 * 24 * 365.25)).toFixed(1);
+      return `${years} năm (${hireDateStr})`;
+    }
+
+    function calcAssessorTotal(criteriaObj) {
+      return Object.values(criteriaObj || {}).reduce((acc, v) => acc + (Number(v) || 0), 0);
+    }
+
+    function calcInterviewAvg(ev) {
+      if (!ev) return null;
+      const roles = ['CVDT1', 'CVDT2', 'AM'];
+      const submittedTotals = roles
+        .filter(r => ev.scores[r]?.submitted)
+        .map(r => calcAssessorTotal(ev.scores[r].criteria));
+      if (submittedTotals.length === 0) return null;
+      return submittedTotals.reduce((a, b) => a + b, 0) / submittedTotals.length;
+    }
+
+    function calcFinalCompetencyScore(cand, ev) {
+      const pvAvg = calcInterviewAvg(ev);
+      if (pvAvg === null) return null;
+      return (cand.kpi * 0.2) + (cand.managerScore * 0.15) + (cand.theoryScore * 0.15) + (pvAvg * 0.5);
+    }
+
+    function classifyScore(score) {
+      if (score === null) return { label: 'Chưa có điểm PV', cls: 'bg-slate-100 text-slate-500' };
+      if (score >= 80) return { label: 'Mức 3 – Vượt yêu cầu', cls: 'bg-emerald-100 text-emerald-800' };
+      if (score >= 60) return { label: 'Mức 2 – Đạt yêu cầu', cls: 'bg-blue-100 text-pv-blue' };
+      return { label: 'Mức 1 – Chưa đạt', cls: 'bg-rose-100 text-rose-800' };
+    }
+
+    function getShowroomAM(srName) {
+      if (appState.srAmOverrides[srName] !== undefined) return appState.srAmOverrides[srName];
+      const item = INITIAL_DATA.scheduleSr.find(s => s.sr === srName);
+      return item ? item.am : '';
+    }
+
+    // ==================== 5. NAVIGATION & GLOBAL CONTROLS ====================
+    function switchTab(tabName) {
+      ['control', 'live', 'insights'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+        const btn = document.getElementById(`nav-${t}`);
+        if (t === tabName) {
+          btn.className = 'nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-white text-pv-blue shadow-sm';
+        } else {
+          btn.className = 'nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-blue-100 hover:text-white';
+        }
+      });
+      if (tabName === 'control') renderControlTab();
+      if (tabName === 'live') renderLiveTab();
+      if (tabName === 'insights') renderInsightsTab();
+    }
+
+    function toggleBlindMode() {
+      appState.blindMode = !appState.blindMode;
+      saveState();
+      updateBlindButtonUI();
+      renderControlTab();
+      renderLiveTab();
+    }
+
+    function updateBlindButtonUI() {
+      const btn = document.getElementById('blind-mode-btn');
+      const txt = document.getElementById('blind-text');
+      if (appState.blindMode) {
+        btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold border transition flex items-center gap-1.5 bg-amber-400 text-slate-900 border-amber-300 shadow-sm';
+        txt.textContent = 'Đang ẩn điểm nền';
+      } else {
+        btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold border transition flex items-center gap-1.5 bg-white/15 text-white border-white/25';
+        txt.textContent = 'Đang hiện điểm nền';
+      }
+    }
+
+    // ==================== 6. TAB 1: CONTROL & SCHEDULE RENDERING ====================
+    function updateDashboardStats() {
+      const total = INITIAL_DATA.candidates.length;
+      let done = 0;
+      INITIAL_DATA.candidates.forEach(c => {
+        const ev = appState.evaluations[c.id];
+        if (ev && (ev.status === 'Đã chấm xong' || calcInterviewAvg(ev) !== null)) done++;
+      });
+      document.getElementById('stat-total').textContent = total;
+      document.getElementById('stat-done').textContent = done;
+      document.getElementById('stat-done-pct').textContent = `${Math.round((done / total) * 100)}% tiến độ chiến dịch`;
+      document.getElementById('stat-pending').textContent = total - done;
+      document.getElementById('stat-snapshots').textContent = snapshots.length;
+
+      const cloudEl = document.getElementById('stat-cloud-status');
+      if (gasUrl) {
+        cloudEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span class="text-emerald-700">Đã kết nối Google Sheets</span>`;
+      } else {
+        cloudEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span><span>Chế độ Offline-First</span>`;
+      }
+    }
+
+    function selectShowroom(srName) {
+      appState.selectedSr = srName;
+      saveState();
+      renderControlTab();
+    }
+
+    function updateShowroomAM(amVal) {
+      if (appState.selectedSr === 'ALL') return;
+      appState.srAmOverrides[appState.selectedSr] = amVal;
+      saveState();
+      renderControlTab();
+      showToast(`Đã cập nhật AM cho ${appState.selectedSr}: ${amVal || 'Chưa phân'}`);
+    }
+
+    function updateCandidateStatus(candId, newStatus) {
+      appState.evaluations[candId].status = newStatus;
+      saveState(candId);
+      renderControlTab();
+    }
+
+    function openInterviewForCandidate(candId) {
+      appState.selectedCandidateId = candId;
+      if (appState.evaluations[candId].status === 'Chờ thi') {
+        appState.evaluations[candId].status = 'Đang phỏng vấn';
+      }
+      saveState(candId);
+      switchTab('live');
+    }
+
+    function renderControlTab() {
+      updateDashboardStats();
+      const srListEl = document.getElementById('showroom-list');
+      srListEl.innerHTML = INITIAL_DATA.scheduleSr.map(sr => {
+        const srCands = INITIAL_DATA.candidates.filter(c => c.sr === sr.sr);
+        const doneCount = srCands.filter(c => appState.evaluations[c.id]?.status === 'Đã chấm xong').length;
+        const amName = getShowroomAM(sr.sr);
+        const isSelected = appState.selectedSr === sr.sr;
+        return `
+          <div onclick="selectShowroom('${sr.sr}')" class="p-3.5 cursor-pointer transition ${isSelected ? 'bg-pv-light border-l-4 border-l-pv-blue' : 'hover:bg-slate-50'}">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-sm ${isSelected ? 'text-pv-blue' : 'text-slate-900'}">${sr.sr}</span>
+              <span class="text-xs font-bold px-2 py-0.5 rounded-full ${doneCount === srCands.length ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}">
+                ${doneCount}/${srCands.length} xong
+              </span>
+            </div>
+            <div class="flex items-center justify-between text-xs text-slate-500 mt-1">
+              <span>${sr.dayOfWeek}, ${sr.dateLabel} (${sr.startTime}–${sr.endTime})</span>
+            </div>
+            <div class="mt-1.5 flex items-center justify-between text-[11px]">
+              <span class="${amName ? 'text-slate-700 font-medium' : 'text-amber-600 font-semibold'}">
+                AM: ${amName || '⚠️ Chưa phân AM'}
+              </span>
+              <span class="text-slate-400">${sr.note}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const isAll = appState.selectedSr === 'ALL';
+      const filteredCands = isAll
+        ? INITIAL_DATA.candidates
+        : INITIAL_DATA.candidates.filter(c => c.sr === appState.selectedSr);
+
+      document.getElementById('selected-sr-title').textContent = isAll ? 'Tất cả 9 Showroom (35 nhân sự)' : appState.selectedSr;
+      const srMetaObj = INITIAL_DATA.scheduleSr.find(s => s.sr === appState.selectedSr);
+      document.getElementById('selected-sr-date').textContent = isAll ? '17/12/2026 – 06/01/2027' : `${srMetaObj.dayOfWeek}, ${srMetaObj.dateLabel}`;
+      const currentAM = isAll ? 'Đoàn Ngọc Linh / Nguyễn Tuấn Vũ' : (getShowroomAM(appState.selectedSr) || 'Chưa phân AM');
+      document.getElementById('selected-sr-meta').textContent = `Hội đồng: Lê Hoàng Thiện, Võ Minh Trí & AM ${currentAM}`;
+
+      const amSelect = document.getElementById('sr-am-select');
+      amSelect.disabled = isAll;
+      amSelect.value = isAll ? '' : getShowroomAM(appState.selectedSr);
+
+      const tbody = document.getElementById('candidate-table-body');
+      tbody.innerHTML = filteredCands.map(c => {
+        const ev = appState.evaluations[c.id];
+        const avg = calcInterviewAvg(ev);
+        const statusColors = {
+          'Chờ thi': 'bg-slate-100 text-slate-700 border-slate-200',
+          'Đang phỏng vấn': 'bg-blue-100 text-pv-blue border-blue-200',
+          'Đã chấm xong': 'bg-emerald-100 text-emerald-800 border-emerald-200',
+          'Vắng – dời lịch': 'bg-rose-100 text-rose-700 border-rose-200'
+        };
+        const preScoresHtml = appState.blindMode
+          ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 text-slate-400 text-xs font-medium">🔒 Đang ẩn</span>`
+          : `<div class="flex items-center justify-center gap-1.5 text-xs font-bold tabular-nums">
+               <span class="px-1.5 py-0.5 rounded bg-blue-50 text-pv-blue" title="KPI">KPI:${c.kpi}</span>
+               <span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700" title="Quản lý">QL:${c.managerScore}</span>
+               <span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700" title="Lý thuyết">LT:${c.theoryScore}</span>
+             </div>`;
+
+        return `
+          <tr class="hover:bg-slate-50/90 transition">
+            <td class="py-3 px-3 whitespace-nowrap">
+              <div class="font-bold text-xs text-slate-900 tabular-nums">${c.startTime} – ${c.endTime}</div>
+              ${isAll ? `<div class="text-[11px] text-slate-400">${c.sr}</div>` : ''}
+            </td>
+            <td class="py-3 px-3">
+              <div class="font-bold text-slate-900">${c.name} <span class="text-xs font-normal text-slate-400">#${c.id}</span></div>
+              <div class="text-xs text-slate-500">${c.title}</div>
+            </td>
+            <td class="py-3 px-3 text-xs text-slate-600 whitespace-nowrap">${calcTenure(c.hireDate)}</td>
+            <td class="py-3 px-3 text-center whitespace-nowrap">${preScoresHtml}</td>
+            <td class="py-3 px-3 whitespace-nowrap">
+              <select onchange="updateCandidateStatus(${c.id}, this.value)" class="text-xs font-semibold rounded-lg px-2 py-1 border ${statusColors[ev.status] || statusColors['Chờ thi']}">
+                <option value="Chờ thi" ${ev.status === 'Chờ thi' ? 'selected' : ''}>Chờ thi</option>
+                <option value="Đang phỏng vấn" ${ev.status === 'Đang phỏng vấn' ? 'selected' : ''}>Đang phỏng vấn</option>
+                <option value="Đã chấm xong" ${ev.status === 'Đã chấm xong' ? 'selected' : ''}>Đã chấm xong</option>
+                <option value="Vắng – dời lịch" ${ev.status === 'Vắng – dời lịch' ? 'selected' : ''}>Vắng – dời lịch</option>
+              </select>
+            </td>
+            <td class="py-3 px-3 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1.5">
+                ${avg !== null ? `<span class="text-xs font-extrabold text-emerald-700 bg-emerald-50 px-2 py-1 rounded-lg border border-emerald-200 tabular-nums">PV: ${avg.toFixed(1)}đ</span>` : ''}
+                <button onclick="openInterviewForCandidate(${c.id})" class="px-3 py-1.5 rounded-lg bg-pv-blue hover:bg-pv-dark text-white text-xs font-bold shadow-xs transition">
+                  Vào chấm →
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ==================== 7. TAB 2: LIVE INTERVIEW, TIMER, DRAW & SCORING ====================
+    let timerSeconds = 45 * 60;
+    let timerInterval = null;
+
+    function toggleTimer() {
+      const btn = document.getElementById('timer-toggle-btn');
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        btn.textContent = 'Tiếp tục';
+        btn.className = 'px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition shadow-sm';
+      } else {
+        timerInterval = setInterval(() => {
+          if (timerSeconds > 0) {
+            timerSeconds--;
+            updateTimerUI();
+          } else {
+            clearInterval(timerInterval);
+            timerInterval = null;
+          }
+        }, 1000);
+        btn.textContent = 'Tạm dừng';
+        btn.className = 'px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold transition shadow-sm';
+      }
+    }
+
+    function resetTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      timerSeconds = 45 * 60;
+      const btn = document.getElementById('timer-toggle-btn');
+      btn.textContent = 'Bắt đầu';
+      btn.className = 'px-3 py-2 rounded-xl bg-pv-blue hover:bg-pv-dark text-white text-xs font-bold transition shadow-sm';
+      updateTimerUI();
+    }
+
+    function updateTimerUI() {
+      const mins = Math.floor(timerSeconds / 60);
+      const secs = timerSeconds % 60;
+      document.getElementById('timer-display').textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+      const box = document.getElementById('timer-box');
+      const dot = document.getElementById('timer-dot');
+      const stage = document.getElementById('timer-stage');
+      const elapsed = 45 - mins;
+
+      if (mins <= 5) {
+        box.className = 'flex items-center gap-2 px-3 py-1.5 rounded-xl bg-rose-950 text-white border border-rose-500';
+        dot.className = 'w-2 h-2 rounded-full bg-rose-400 animate-ping';
+        stage.textContent = 'Chặng 4: Chốt điểm Hội đồng (5p cuối)';
+      } else if (mins <= 15) {
+        box.className = 'flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-950 text-white border border-amber-500';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        stage.textContent = 'Chặng 3: Năng lực Cốt lõi & Bổ trợ (10p)';
+      } else if (elapsed >= 5) {
+        box.className = 'flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900 text-white border border-blue-400';
+        dot.className = 'w-2 h-2 rounded-full bg-blue-400';
+        stage.textContent = 'Chặng 2: Xử lý 2 Tình huống (25p)';
+      } else {
+        box.className = 'flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900 text-white border border-slate-700';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        stage.textContent = 'Chặng 1: Giới thiệu bản thân (5p)';
+      }
+    }
+
+    function selectCandidateForLive(candId) {
+      appState.selectedCandidateId = candId;
+      saveState();
+      renderLiveTab();
+    }
+
+    function selectObjectionQuestion(objQId) {
+      const ev = appState.evaluations[appState.selectedCandidateId];
+      ev.objQId = objQId;
+      saveState(appState.selectedCandidateId);
+      renderLiveTab();
+    }
+
+    function drawRandomSalesQuestion() {
+      const cand = INITIAL_DATA.candidates.find(c => c.id === appState.selectedCandidateId);
+      const ev = appState.evaluations[cand.id];
+      const usedInSr = appState.drawnSalesBySr[cand.sr] || [];
+      let available = INITIAL_DATA.salesQs.filter(q => !usedInSr.includes(q.id));
+      if (available.length === 0) {
+        appState.drawnSalesBySr[cand.sr] = [];
+        available = [...INITIAL_DATA.salesQs];
+      }
+      const picked = available[Math.floor(Math.random() * available.length)];
+      ev.salesQId = picked.id;
+      if (!appState.drawnSalesBySr[cand.sr]) appState.drawnSalesBySr[cand.sr] = [];
+      if (!appState.drawnSalesBySr[cand.sr].includes(picked.id)) {
+        appState.drawnSalesBySr[cand.sr].push(picked.id);
+      }
+      saveState(cand.id);
+      renderLiveTab();
+      const card = document.getElementById('sales-q-detail');
+      card.classList.remove('animate-card');
+      void card.offsetWidth;
+      card.classList.add('animate-card');
+    }
+
+    function resetShowroomDrawnQuestions() {
+      const cand = INITIAL_DATA.candidates.find(c => c.id === appState.selectedCandidateId);
+      appState.drawnSalesBySr[cand.sr] = [];
+      saveState();
+      renderLiveTab();
+      showToast(`Đã mở khóa lại toàn bộ 9 câu bốc thăm cho ${cand.sr}`);
+    }
+
+    function switchAssessor(roleKey) {
+      appState.activeAssessor = roleKey;
+      saveState();
+      renderLiveTab();
+    }
+
+    function updateCriterionScore(critId, val) {
+      const candId = appState.selectedCandidateId;
+      const role = appState.activeAssessor;
+      const ev = appState.evaluations[candId];
+      ev.scores[role].criteria[critId] = Number(val);
+      if (ev.status === 'Chờ thi') ev.status = 'Đang phỏng vấn';
+      saveState();
+      renderLiveScoringOnly();
+    }
+
+    function submitAssessorScore() {
+      const candId = appState.selectedCandidateId;
+      const role = appState.activeAssessor;
+      const ev = appState.evaluations[candId];
+      ev.scores[role].submitted = true;
+      ev.scores[role].submittedAt = new Date().toLocaleTimeString('vi-VN');
+
+      if (ev.scores.CVDT1.submitted && ev.scores.CVDT2.submitted && ev.scores.AM.submitted) {
+        ev.status = 'Đã chấm xong';
+      }
+      saveState(candId);
+      syncAssessorScoreToCloud(candId, role);
+      renderLiveTab();
+      showToast(`Đã chốt phiếu điểm của ${role}!`, '✅');
+    }
+
+    function toggleRevealScores() {
+      const candId = appState.selectedCandidateId;
+      const ev = appState.evaluations[candId];
+      ev.revealed = !ev.revealed;
+      saveState(candId);
+      renderLiveTab();
+    }
+
+    function appendQuickTag(tag) {
+      const candId = appState.selectedCandidateId;
+      const ev = appState.evaluations[candId];
+      const current = ev.note || '';
+      if (!current.includes(tag)) {
+        ev.note = current ? `${current}; ${tag}` : tag;
+        saveState(candId);
+        document.getElementById('council-note-input').value = ev.note;
+      }
+    }
+
+    function saveCouncilNote(val) {
+      const candId = appState.selectedCandidateId;
+      appState.evaluations[candId].note = val;
+      saveState(candId);
+    }
+
+    function renderLiveTab() {
+      const cand = INITIAL_DATA.candidates.find(c => c.id === appState.selectedCandidateId) || INITIAL_DATA.candidates[0];
+      const ev = appState.evaluations[cand.id];
+
+      const selectEl = document.getElementById('live-candidate-select');
+      selectEl.innerHTML = INITIAL_DATA.candidates.map(c => {
+        const cEv = appState.evaluations[c.id];
+        const mark = cEv?.status === 'Đã chấm xong' ? '✅ ' : (cEv?.status === 'Đang phỏng vấn' ? '🔵 ' : '');
+        return `<option value="${c.id}" ${c.id === cand.id ? 'selected' : ''}>${mark}[${c.sr}] ${c.name} (#${c.id})</option>`;
+      }).join('');
+
+      const badgesEl = document.getElementById('live-candidate-badges');
+      badgesEl.innerHTML = `
+        <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">${cand.title}</span>
+        <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-pv-blue text-xs font-semibold">Thâm niên: ${calcTenure(cand.hireDate).split(' ')[0]} năm</span>
+        ${appState.blindMode
+          ? `<span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 text-xs font-semibold">🔒 Ẩn điểm nền</span>`
+          : `<span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 text-xs font-bold">KPI:${cand.kpi} | QL:${cand.managerScore} | LT:${cand.theoryScore}</span>`
+        }
+      `;
+
+      const objBtnsEl = document.getElementById('obj-q-buttons');
+      objBtnsEl.innerHTML = INITIAL_DATA.objectionQs.map(q => {
+        const active = ev.objQId === q.id;
+        return `
+          <button onclick="selectObjectionQuestion('${q.id}')" class="px-2.5 py-1 rounded-lg text-xs font-bold border transition ${active ? 'bg-amber-600 text-white border-amber-600 shadow-xs' : 'bg-white text-slate-700 border-slate-300 hover:bg-amber-50'}">
+            Câu ${q.num} (Nhóm ${q.group})
+          </button>
+        `;
+      }).join('');
+
+      const activeObjQ = INITIAL_DATA.objectionQs.find(q => q.id === ev.objQId) || INITIAL_DATA.objectionQs[0];
+      document.getElementById('obj-q-detail').innerHTML = `
+        <div class="font-bold text-slate-900 leading-relaxed">${activeObjQ.text}</div>
+        <div class="pt-1.5 border-t border-slate-200 text-slate-600"><strong>Tiêu chí (10đ):</strong> ${activeObjQ.rubric}</div>
+        <div class="p-2 rounded-lg bg-amber-50/80 border border-amber-200/80 text-amber-950"><strong>Gợi ý đáp án:</strong> ${activeObjQ.sample}</div>
+      `;
+
+      const usedInSr = appState.drawnSalesBySr[cand.sr] || [];
+      document.getElementById('draw-pool-info').textContent = `Còn ${9 - usedInSr.length}/9 câu chưa bốc tại ${cand.sr}`;
+      document.getElementById('used-q-list').textContent = `Đã bốc tại SR này: ${usedInSr.length ? usedInSr.map(id => id.replace('SAL-', 'Câu ')).join(', ') : 'Chưa có'}`;
+
+      const salesDetailEl = document.getElementById('sales-q-detail');
+      if (!ev.salesQId) {
+        salesDetailEl.innerHTML = `
+          <div class="py-5 text-center space-y-2">
+            <div class="text-2xl">🎴</div>
+            <div class="font-bold text-slate-800">Chưa bốc thăm tình huống Tư vấn bán hàng</div>
+            <p class="text-slate-500">Mời thí sinh hoặc bấm nút <strong>"Bốc thăm thẻ"</strong> ở góc trên để chọn ngẫu nhiên 1 tình huống.</p>
+          </div>
+        `;
+      } else {
+        const sQ = INITIAL_DATA.salesQs.find(q => q.id === ev.salesQId);
+        salesDetailEl.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="px-2 py-0.5 rounded bg-pv-blue text-white font-bold text-[11px]">Thẻ số #${sQ.num}</span>
+            <span class="text-[11px] font-semibold text-blue-700">${sQ.goal || 'Tư vấn giải pháp'}</span>
+          </div>
+          <div class="font-bold text-slate-900 leading-relaxed">${sQ.text}</div>
+          <div class="pt-1.5 border-t border-blue-200 text-slate-700"><strong>Tiêu chí (10đ):</strong> ${sQ.rubric}</div>
+          <div class="p-2 rounded-lg bg-white/80 border border-blue-200 text-slate-800"><strong>Gợi ý đáp án:</strong> ${sQ.sample || 'Đánh giá dựa trên sự linh hoạt và giữ thiện cảm khách hàng.'}</div>
+        `;
+      }
+
+      document.getElementById('quick-tags-container').innerHTML = QUICK_TAGS.map(t => `
+        <button onclick="appendQuickTag('${t}')" class="px-2.5 py-1 rounded-full bg-white hover:bg-pv-light text-slate-700 hover:text-pv-blue border border-slate-300 text-[11px] font-medium transition">
+          + ${t}
+        </button>
+      `).join('');
+      document.getElementById('council-note-input').value = ev.note || '';
+
+      renderLiveScoringOnly();
+    }
+
+    function renderLiveScoringOnly() {
+      const cand = INITIAL_DATA.candidates.find(c => c.id === appState.selectedCandidateId) || INITIAL_DATA.candidates[0];
+      const ev = appState.evaluations[cand.id];
+      const amName = getShowroomAM(cand.sr) || 'Chưa phân AM';
+
+      const assessors = [
+        { key: 'CVDT1', short: 'CVĐT 1', full: 'CVĐT 1 – Lê Hoàng Thiện' },
+        { key: 'CVDT2', short: 'CVĐT 2', full: 'CVĐT 2 – Võ Minh Trí' },
+        { key: 'AM', short: 'AM KV', full: `AM – ${amName}` }
+      ];
+
+      document.getElementById('assessor-tabs').innerHTML = assessors.map(a => {
+        const isActive = appState.activeAssessor === a.key;
+        const isDone = ev.scores[a.key]?.submitted;
+        return `
+          <button onclick="switchAssessor('${a.key}')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${isActive ? 'bg-white text-pv-blue shadow-xs' : 'text-slate-600 hover:text-slate-900'}">
+            <span>${a.short}</span>
+            ${isDone ? '<span class="w-2 h-2 rounded-full bg-emerald-500"></span>' : '<span class="w-2 h-2 rounded-full bg-slate-300"></span>'}
+          </button>
+        `;
+      }).join('');
+
+      const activeMeta = assessors.find(a => a.key === appState.activeAssessor);
+      const activeScoreObj = ev.scores[appState.activeAssessor];
+      const activeTotal = calcAssessorTotal(activeScoreObj.criteria);
+
+      document.getElementById('active-assessor-label').textContent = `Đang chấm: ${activeMeta.full}`;
+      const statusBadge = document.getElementById('active-assessor-status');
+      if (activeScoreObj.submitted) {
+        statusBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800';
+        statusBadge.textContent = `✓ Đã chốt lúc ${activeScoreObj.submittedAt || ''}`;
+      } else {
+        statusBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800';
+        statusBadge.textContent = 'Đang nhập điểm';
+      }
+      document.getElementById('active-assessor-total').textContent = activeTotal;
+
+      let lastGroup = '';
+      document.getElementById('criteria-scoring-container').innerHTML = CRITERIA.map(cr => {
+        const val = activeScoreObj.criteria[cr.id] || 0;
+        const pct = (val / cr.max) * 100;
+        let levelHint = cr.m1;
+        let levelBadge = '<span class="text-[11px] font-bold text-rose-600">Mức 1 – Chưa đạt</span>';
+        if (pct >= 80) {
+          levelHint = cr.m3;
+          levelBadge = '<span class="text-[11px] font-bold text-emerald-600">Mức 3 – Vượt yêu cầu</span>';
+        } else if (pct >= 60) {
+          levelHint = cr.m2;
+          levelBadge = '<span class="text-[11px] font-bold text-pv-blue">Mức 2 – Đạt yêu cầu</span>';
+        }
+
+        const groupHeader = cr.group !== lastGroup
+          ? `<div class="text-xs font-extrabold text-pv-dark uppercase tracking-wider bg-slate-100 px-3 py-1.5 rounded-lg mb-2">${cr.group}</div>`
+          : '';
+        lastGroup = cr.group;
+
+        return `
+          <div>
+            ${groupHeader}
+            <div class="p-3 rounded-xl border border-slate-200 bg-white hover:border-blue-300 transition space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-xs sm:text-sm text-slate-900">${cr.name} <span class="text-slate-400 font-normal">(Tối đa ${cr.max}đ)</span></span>
+                <div class="flex items-center gap-2">
+                  ${levelBadge}
+                  <span class="font-extrabold text-sm text-pv-blue bg-pv-light px-2.5 py-0.5 rounded-lg tabular-nums">${val}/${cr.max}</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-3">
+                <input type="range" min="0" max="${cr.max}" step="0.5" value="${val}" oninput="updateCriterionScore('${cr.id}', this.value)" class="flex-1 accent-pv-blue cursor-pointer" />
+                <div class="flex gap-1">
+                  <button onclick="updateCriterionScore('${cr.id}', ${Math.round(cr.max * 0.5)})" class="px-2 py-0.5 text-[11px] font-semibold rounded bg-slate-100 hover:bg-slate-200 text-slate-700">M1</button>
+                  <button onclick="updateCriterionScore('${cr.id}', ${Math.round(cr.max * 0.7)})" class="px-2 py-0.5 text-[11px] font-semibold rounded bg-blue-50 hover:bg-blue-100 text-pv-blue">M2</button>
+                  <button onclick="updateCriterionScore('${cr.id}', ${Math.round(cr.max * 0.9)})" class="px-2 py-0.5 text-[11px] font-semibold rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700">M3</button>
+                </div>
+              </div>
+              <div class="text-[11px] text-slate-500">${levelHint}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const revealBtn = document.getElementById('btn-reveal-scores');
+      revealBtn.textContent = ev.revealed ? '🔒 Che lại điểm đối chiếu' : '🔓 Mở khóa đối chiếu điểm 3 GK';
+
+      const calBody = document.getElementById('calibration-body');
+      const s1 = calcAssessorTotal(ev.scores.CVDT1.criteria);
+      const s2 = calcAssessorTotal(ev.scores.CVDT2.criteria);
+      const s3 = calcAssessorTotal(ev.scores.AM.criteria);
+
+      if (!ev.revealed) {
+        calBody.innerHTML = `
+          <div class="grid grid-cols-3 gap-3 text-center">
+            <div class="p-3 rounded-xl border ${ev.scores.CVDT1.submitted ? 'bg-emerald-50 border-emerald-200' : 'bg-slate-50 border-slate-200'}">
+              <div class="text-xs font-bold text-slate-700">CVĐT 1 (Thiện)</div>
+              <div class="text-sm font-extrabold mt-1 ${ev.scores.CVDT1.submitted ? 'text-emerald-700' : 'text-slate-400'}">
+                ${ev.scores.CVDT1.submitted ? '✓ Đã chốt (Ẩn điểm)' : '⏳ Đang chấm...'}
+              </div>
+            </div>
+            <div class="p-3 rounded-xl border ${ev.scores.CVDT2.submitted ? 'bg-emerald-50 border-emerald-200' : 'bg-slate-50 border-slate-200'}">
+              <div class="text-xs font-bold text-slate-700">CVĐT 2 (Trí)</div>
+              <div class="text-sm font-extrabold mt-1 ${ev.scores.CVDT2.submitted ? 'text-emerald-700' : 'text-slate-400'}">
+                ${ev.scores.CVDT2.submitted ? '✓ Đã chốt (Ẩn điểm)' : '⏳ Đang chấm...'}
+              </div>
+            </div>
+            <div class="p-3 rounded-xl border ${ev.scores.AM.submitted ? 'bg-emerald-50 border-emerald-200' : 'bg-slate-50 border-slate-200'}">
+              <div class="text-xs font-bold text-slate-700">AM (${amName})</div>
+              <div class="text-sm font-extrabold mt-1 ${ev.scores.AM.submitted ? 'text-emerald-700' : 'text-slate-400'}">
+                ${ev.scores.AM.submitted ? '✓ Đã chốt (Ẩn điểm)' : '⏳ Đang chấm...'}
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        let divergenceCount = 0;
+        const rowsHtml = CRITERIA.map(cr => {
+          const v1 = ev.scores.CVDT1.criteria[cr.id] || 0;
+          const v2 = ev.scores.CVDT2.criteria[cr.id] || 0;
+          const v3 = ev.scores.AM.criteria[cr.id] || 0;
+          const spreadPct = ((Math.max(v1, v2, v3) - Math.min(v1, v2, v3)) / cr.max) * 100;
+          const isDivergent = spreadPct > 20;
+          if (isDivergent) divergenceCount++;
+          return `
+            <tr class="${isDivergent ? 'bg-rose-50/90 text-rose-950 font-semibold' : 'hover:bg-slate-50'}">
+              <td class="py-2 px-2.5">${cr.name} (${cr.max}đ)</td>
+              <td class="py-2 px-2.5 text-center tabular-nums">${v1}</td>
+              <td class="py-2 px-2.5 text-center tabular-nums">${v2}</td>
+              <td class="py-2 px-2.5 text-center tabular-nums">${v3}</td>
+              <td class="py-2 px-2.5 text-center">
+                ${isDivergent
+                  ? `<span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold">⚠️ Lệch ${Math.round(spreadPct)}%</span>`
+                  : `<span class="text-emerald-600 text-[11px] font-semibold">Đồng thuận</span>`
+                }
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        const avgTotal = ((s1 + s2 + s3) / 3).toFixed(2);
+        calBody.innerHTML = `
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl ${divergenceCount > 0 ? 'bg-rose-50 border border-rose-200' : 'bg-emerald-50 border border-emerald-200'}">
+              <div class="text-xs font-bold ${divergenceCount > 0 ? 'text-rose-800' : 'text-emerald-800'}">
+                ${divergenceCount > 0
+                  ? `⚠️ Phát hiện ${divergenceCount} tiêu chí lệch > 20% giữa 3 giám khảo – Hội đồng cần thống nhất lại!`
+                  : `✅ Điểm số của 3 giám khảo đồng thuận cao (không có tiêu chí nào lệch > 20%).`
+                }
+              </div>
+              <div class="text-xs font-extrabold text-slate-900">
+                Tổng 3 GK: <span class="text-pv-blue">${s1}</span> | <span class="text-pv-blue">${s2}</span> | <span class="text-pv-blue">${s3}</span> → TB: <span class="text-base text-emerald-700">${avgTotal}đ</span>
+              </div>
+            </div>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr class="bg-slate-100 border-b border-slate-200 font-bold text-slate-700">
+                    <th class="py-2 px-2.5">Tiêu chí</th>
+                    <th class="py-2 px-2.5 text-center">CVĐT 1</th>
+                    <th class="py-2 px-2.5 text-center">CVĐT 2</th>
+                    <th class="py-2 px-2.5 text-center">AM</th>
+                    <th class="py-2 px-2.5 text-center">Đối chiếu</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">${rowsHtml}</tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // ==================== 8. SAFE INDIVIDUAL RESET MODAL LOGIC ====================
+    function openResetCandidateModal() {
+      const cand = INITIAL_DATA.candidates.find(c => c.id === appState.selectedCandidateId);
+      document.getElementById('reset-modal-candidate-name').textContent = `Nhân sự: ${cand.name} (#${cand.id}) – ${cand.sr}`;
+      document.getElementById('reset-confirm-input').value = '';
+      document.getElementById('reset-scope-select').value = 'ALL_CANDIDATE';
+      const modal = document.getElementById('reset-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeResetCandidateModal() {
+      const modal = document.getElementById('reset-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function executeCandidateReset() {
+      const confirmText = document.getElementById('reset-confirm-input').value.trim().toUpperCase();
+      if (confirmText !== 'RESET') {
+        alert('Vui lòng gõ chính xác chữ RESET vào ô xác nhận để tránh thao tác nhầm!');
+        return;
+      }
+      const cand = INITIAL_DATA.candidates.find(c => c.id === appState.selectedCandidateId);
+      const scope = document.getElementById('reset-scope-select').value;
+
+      createSnapshot(`Trước khi Reset (${scope}) của ${cand.name} (#${cand.id})`);
+
+      const emptyCriteria = {};
+      CRITERIA.forEach(cr => emptyCriteria[cr.id] = 0);
+
+      if (scope === 'ALL_CANDIDATE') {
+        appState.evaluations[cand.id] = createEmptyEvaluation();
+      } else {
+        appState.evaluations[cand.id].scores[scope] = { submitted: false, criteria: { ...emptyCriteria } };
+        appState.evaluations[cand.id].revealed = false;
+        appState.evaluations[cand.id].status = 'Đang phỏng vấn';
+      }
+
+      saveState(cand.id);
+      closeResetCandidateModal();
+      renderLiveTab();
+      showToast(`Đã sao lưu tự động & Reset phần thi của ${cand.name}!`, '🛡️');
+    }
+
+    // ==================== 9. BACKUP, SNAPSHOTS & CLOUD MODAL LOGIC ====================
+    function openBackupModal() {
+      document.getElementById('gas-url-input').value = gasUrl;
+      const statusBadge = document.getElementById('modal-sync-status');
+      if (gasUrl) {
+        statusBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800';
+        statusBadge.textContent = 'Đã lưu URL đồng bộ';
+      } else {
+        statusBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800';
+        statusBadge.textContent = 'Chưa gắn URL';
+      }
+
+      const listEl = document.getElementById('snapshots-list');
+      if (snapshots.length === 0) {
+        listEl.innerHTML = `<div class="p-4 text-center text-slate-400">Chưa có bản sao lưu tự động nào. Hệ thống sẽ tự tạo mỗi khi bạn bấm Reset cá nhân.</div>`;
+      } else {
+        listEl.innerHTML = snapshots.map(s => `
+          <div class="p-3 flex items-center justify-between gap-2 hover:bg-slate-50">
+            <div>
+              <div class="font-bold text-slate-800">${s.reason}</div>
+              <div class="text-[11px] text-slate-400">${s.timestamp}</div>
+            </div>
+            <button onclick="restoreSnapshot('${s.id}')" class="px-2.5 py-1 rounded-lg bg-pv-light hover:bg-blue-100 text-pv-blue font-bold shrink-0">
+              ↺ Khôi phục
+            </button>
+          </div>
+        `).join('');
+      }
+
+      const modal = document.getElementById('backup-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeBackupModal() {
+      const modal = document.getElementById('backup-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveGasUrl() {
+      const val = document.getElementById('gas-url-input').value.trim();
+      gasUrl = val;
+      localStorage.setItem(GAS_URL_KEY, gasUrl);
+      updateDashboardStats();
+      closeBackupModal();
+      showToast(gasUrl ? 'Đã lưu Google Sheets Web App URL!' : 'Đã tắt đồng bộ Cloud, chuyển sang Offline-First.', '☁️');
+    }
+
+    function createManualSnapshot() {
+      createSnapshot('Sao lưu thủ công bởi Hội đồng');
+      openBackupModal();
+      showToast('Đã tạo mốc sao lưu an toàn!', '💾');
+    }
+
+    function exportBackupJSON() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        project: 'PV_Assessment_Hub_2026',
+        state: appState
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `PV_Assessment_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Đã tải tệp sao lưu .JSON về máy!', '💾');
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed.state || !parsed.state.evaluations) {
+            alert('File JSON không đúng định dạng sao lưu của PV Assessment Hub!');
+            return;
+          }
+          createSnapshot('Tự động lưu trước khi nạp file JSON từ ngoài');
+          appState = parsed.state;
+          saveState();
+          renderAll();
+          closeBackupModal();
+          showToast('Đã khôi phục toàn bộ dữ liệu từ file JSON!', '✅');
+        } catch (err) {
+          alert('Lỗi đọc file JSON: ' + err.message);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // ==================== 10. TAB 3: INSIGHTS & EXCEL CSV EXPORT ====================
+    function renderInsightsTab() {
+      const filterEl = document.getElementById('insights-sr-filter');
+      if (filterEl.options.length === 1) {
+        INITIAL_DATA.scheduleSr.forEach(s => {
+          const opt = document.createElement('option');
+          opt.value = s.sr;
+          opt.textContent = s.sr;
+          filterEl.appendChild(opt);
+        });
+      }
+
+      const selectedFilter = filterEl.value;
+      const list = selectedFilter === 'ALL'
+        ? INITIAL_DATA.candidates
+        : INITIAL_DATA.candidates.filter(c => c.sr === selectedFilter);
+
+      const highTheoryLowKpi = INITIAL_DATA.candidates.filter(c => c.theoryScore >= 90 && c.kpi <= 60);
+      const highKpiLowTheory = INITIAL_DATA.candidates.filter(c => c.kpi >= 80 && c.theoryScore < 80);
+      const level3List = INITIAL_DATA.candidates.filter(c => {
+        const sc = calcFinalCompetencyScore(c, appState.evaluations[c.id]);
+        return sc !== null && sc >= 80;
+      });
+
+      document.getElementById('insights-cards').innerHTML = `
+        <div class="bg-white p-4 rounded-xl border border-amber-200 shadow-sm">
+          <div class="text-xs font-bold text-amber-800 uppercase">Lý thuyết cao (≥90) nhưng KPI thấp (≤60)</div>
+          <div class="text-2xl font-extrabold text-slate-900 mt-1">${highTheoryLowKpi.length} nhân sự</div>
+          <p class="text-xs text-slate-500 mt-1">Gợi ý: Cần coaching kỹ năng chốt đơn & xử lý phản đối thực chiến (VD: ${highTheoryLowKpi.slice(0, 2).map(x => x.name).join(', ')}).</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-blue-200 shadow-sm">
+          <div class="text-xs font-bold text-pv-blue uppercase">KPI tốt (≥80) nhưng Lý thuyết dưới chuẩn (&lt;80)</div>
+          <div class="text-2xl font-extrabold text-slate-900 mt-1">${highKpiLowTheory.length} nhân sự</div>
+          <p class="text-xs text-slate-500 mt-1">Gợi ý: Bồi dưỡng kiến thức sản phẩm mới & quy trình chuẩn (VD: ${highKpiLowTheory.slice(0, 2).map(x => x.name).join(', ')}).</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-emerald-200 shadow-sm">
+          <div class="text-xs font-bold text-emerald-700 uppercase">Nhân sự Mức 3 – Vượt yêu cầu (≥80đ)</div>
+          <div class="text-2xl font-extrabold text-emerald-700 mt-1">${level3List.length} nhân sự</div>
+          <p class="text-xs text-slate-500 mt-1">Nguồn nhân sự nòng cốt làm Mentor đào tạo NV mới & quy hoạch 2027.</p>
+        </div>
+      `;
+
+      document.getElementById('insights-table-body').innerHTML = list.map(c => {
+        const ev = appState.evaluations[c.id];
+        const pvAvg = calcInterviewAvg(ev);
+        const finalSc = calcFinalCompetencyScore(c, ev);
+        const rank = classifyScore(finalSc);
+
+        let flag = '';
+        if (c.theoryScore >= 90 && c.kpi <= 60) flag = 'Coaching chốt đơn';
+        else if (c.kpi >= 80 && c.theoryScore < 80) flag = 'Ôn kiến thức SP';
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-3 font-mono text-slate-500">${c.id}</td>
+            <td class="py-2.5 px-3 font-bold text-slate-900">${c.name}</td>
+            <td class="py-2.5 px-3 text-slate-600">${c.sr}</td>
+            <td class="py-2.5 px-3 text-right tabular-nums">${c.kpi}</td>
+            <td class="py-2.5 px-3 text-right tabular-nums">${c.managerScore}</td>
+            <td class="py-2.5 px-3 text-right tabular-nums">${c.theoryScore}</td>
+            <td class="py-2.5 px-3 text-right font-bold text-pv-blue tabular-nums">${pvAvg !== null ? pvAvg.toFixed(2) : '—'}</td>
+            <td class="py-2.5 px-3 text-right font-extrabold text-slate-900 tabular-nums">${finalSc !== null ? finalSc.toFixed(2) : '—'}</td>
+            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full font-semibold ${rank.cls}">${rank.label}</span></td>
+            <td class="py-2.5 px-3 text-slate-600">${ev.note || flag || '—'}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function exportResultsCSV() {
+      const headers = [
+        'TT', 'Ma NV', 'Ho ten', 'Chuc danh', 'Showroom', 'Ngay tham dinh', 'AM phu trach',
+        'Trang thai', 'KPI (20%)', 'Quan ly (15%)', 'Ly thuyet (15%)',
+        'Diem CVDT 1', 'Diem CVDT 2', 'Diem AM', 'Diem PV TB (50%)', 'Diem Nang Luc Tong', 'Xep loai', 'Nhan xet Hoi dong'
+      ];
+      const rows = INITIAL_DATA.candidates.map((c, idx) => {
+        const ev = appState.evaluations[c.id];
+        const s1 = ev.scores.CVDT1.submitted ? calcAssessorTotal(ev.scores.CVDT1.criteria) : '';
+        const s2 = ev.scores.CVDT2.submitted ? calcAssessorTotal(ev.scores.CVDT2.criteria) : '';
+        const s3 = ev.scores.AM.submitted ? calcAssessorTotal(ev.scores.AM.criteria) : '';
+        const pvAvg = calcInterviewAvg(ev);
+        const finalSc = calcFinalCompetencyScore(c, ev);
+        const rank = classifyScore(finalSc).label;
+        return [
+          idx + 1, c.id, c.name, c.title, c.sr, c.dateLabel, getShowroomAM(c.sr),
+          ev.status, c.kpi, c.managerScore, c.theoryScore,
+          s1, s2, s3, pvAvg !== null ? pvAvg.toFixed(2) : '', finalSc !== null ? finalSc.toFixed(2) : '',
+          rank, (ev.note || '').replace(/"/g, '""')
+        ].map(v => `"${v}"`).join(',');
+      });
+
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Ket_Qua_Tham_Dinh_Phong_Vu_2026_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Đã xuất file báo cáo Excel (.CSV) chuẩn UTF-8!', '📊');
+    }
+
+    function showToast(msg, icon = '✅') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-icon').textContent = icon;
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 3200);
+    }
+
+    function renderAll() {
+      updateBlindButtonUI();
+      renderControlTab();
+      renderLiveTab();
+      renderInsightsTab();
+    }
+
+    // ==================== BOOTSTRAP ====================
+    loadAllState();
+    renderAll();
+  </script>
+</body>
+</html>
