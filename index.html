@@ -64,7 +64,7 @@
           2. Phỏng vấn & Chấm điểm
         </button>
         <button onclick="switchTab('insights')" id="nav-insights" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-blue-100 hover:text-white">
-          3. Báo cáo Google Sheets & Phân tích
+          3. Báo cáo & Phân tích
         </button>
       </nav>
 
@@ -364,15 +364,15 @@
       <!-- Google Sheets Online Report Banner -->
       <div class="bg-white rounded-xl border border-slate-200 shadow-xs p-4 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 class="font-bold text-base text-slate-900">Báo cáo Kết quả Trực tuyến (Google Trang Tính) & Phân tích Đào tạo</h2>
+          <h2 class="font-bold text-base text-slate-900">Báo cáo Kết quả Trực tuyến & Phân tích Đào tạo</h2>
           <p class="text-xs text-slate-500 mt-0.5">Đẩy toàn bộ bảng điểm 35 nhân sự, điểm chi tiết 3 giám khảo & nhận xét cá nhân lên Google Sheets chỉ với 1 bấm.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button onclick="pushFullReportToGoogleSheets()" id="btn-push-sheets" class="px-4 py-2 rounded-xl bg-pv-blue hover:bg-pv-dark text-white text-xs font-bold shadow-xs transition flex items-center gap-1.5">
-            <span>☁️ Đồng bộ toàn bộ lên Google Sheets</span>
+            <span>☁️ Đồng bộ dữ liệu (only Admin) </span>
           </button>
           <button onclick="openGoogleSheetFile()" id="btn-open-sheets" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition flex items-center gap-1.5">
-            <span>📗 Mở Google Trang Tính</span>
+            <span>📗 Mở Google Trang Tính (only Admin) </span>
           </button>
           <button onclick="exportResultsCSV()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-300 transition">
             ⬇ Tải CSV dự phòng
