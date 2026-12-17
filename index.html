@@ -2484,7 +2484,73 @@
       renderLiveTab();
       renderInsightsTab();
     }
+// ==================== 10. ĐỒNG BỘ CACHE ĐA LAPTOP (AUTO PULL & MERGE) ====================
+    async function pullAndMergeFromCloud(showNotification = false) {
+      if (!gasUrl) {
+        if (showNotification) showToast('Vui lòng dán link Google Apps Script Web App URL trước!', '⚠️');
+        return;
+      }
+      updateSyncIndicator('syncing');
+      try {
+        const res = await fetch(gasUrl + (gasUrl.includes('?') ? '&' : '?') + 't=' + Date.now());
+        const data = await res.json();
+        if (data.status === 'ok' && data.evaluations) {
+          let updatedCount = 0;
+          Object.keys(data.evaluations).forEach(candId => {
+            const remoteEv = data.evaluations[candId];
+            if (!appState.evaluations[candId]) {
+              appState.evaluations[candId] = createEmptyEvaluation();
+            }
+            const localEv = appState.evaluations[candId];
 
+            // Gộp thông minh từng phiếu giám khảo (chỉ lấy phiếu đã chốt từ máy khác về)
+            ['CVDT1', 'CVDT2', 'AM'].forEach(role => {
+              const rScore = remoteEv.scores && remoteEv.scores[role];
+              if (rScore && rScore.submitted) {
+                localEv.scores[role] = {
+                  ...localEv.scores[role],
+                  ...rScore
+                };
+                updatedCount++;
+              }
+            });
+
+            if (remoteEv.note && !localEv.note) localEv.note = remoteEv.note;
+            if (localEv.scores.CVDT1.submitted && localEv.scores.CVDT2.submitted && localEv.scores.AM.submitted) {
+              localEv.status = 'Đã chấm xong';
+            }
+          });
+
+          saveState();
+          renderAll();
+          updateSyncIndicator('ok');
+          if (showNotification) {
+            showToast(`Đã đồng bộ cache từ 3 máy! (Gộp ${updatedCount} phiếu đã chốt)`, '🔄');
+          }
+        }
+      } catch (err) {
+        updateSyncIndicator('offline');
+        if (showNotification) showToast('Không thể kết nối Cloud (kiểm tra Wi-Fi/4G hoặc link Apps Script).', '⚠️');
+      }
+    }
+
+    // Tự động thêm nút "Đồng bộ 3 máy" lên thanh header cạnh nút An toàn & Cloud
+    (function injectSyncButton() {
+      const target = document.getElementById('sync-badge-btn');
+      if (!target || document.getElementById('btn-pull-sync')) return;
+      const btn = document.createElement('button');
+      btn.id = 'btn-pull-sync';
+      btn.onclick = () => pullAndMergeFromCloud(true);
+      btn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center gap-1 transition';
+      btn.title = 'Kéo và gộp điểm mới nhất từ 2 laptop còn lại';
+      btn.innerHTML = '🔄 <span>Đồng bộ 3 máy</span>';
+      target.parentNode.insertBefore(btn, target);
+    })();
+
+    // Tự động kéo cache ngầm mỗi 20 giây nếu đã gắn link Apps Script
+    setInterval(() => {
+      if (gasUrl) pullAndMergeFromCloud(false);
+    }, 20000);
     loadAllState();
     renderAll();
   </script>
