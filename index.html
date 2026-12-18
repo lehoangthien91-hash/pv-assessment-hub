@@ -2553,14 +2553,14 @@
     setInterval(() => {
       if (gasUrl) pullAndMergeFromCloud(false);
     }, 20000);
-    // ==================== ĐỒNG BỘ REAL-TIME 3 LAPTOP (FIREBASE) ====================
-    const FIREBASE_DB_URL = "DAN_LINK_FIREBASE_REALTIME_DATABASE_CUA_BAN_VAO_DAY";
+// ==================== ĐỒNG BỘ REAL-TIME 3 LAPTOP (FIREBASE) ====================
+    const FIREBASE_DB_URL = "https://pv-assessment-2026-default-rtdb.asia-southeast1.firebasedatabase.app/";
 
     let rtdb = null;
     let isRemoteUpdating = false;
 
     if (FIREBASE_DB_URL && FIREBASE_DB_URL.startsWith("https://")) {
-      firebase.initializeApp({ https://pv-assessment-2026-default-rtdb.asia-southeast1.firebasedatabase.app: FIREBASE_DB_URL });
+      firebase.initializeApp({ databaseURL: FIREBASE_DB_URL });
       rtdb = firebase.database();
 
       // Lắng nghe mọi thay đổi từ 2 laptop còn lại theo thời gian thực (từng giây)
