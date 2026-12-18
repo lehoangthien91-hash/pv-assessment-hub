@@ -2649,6 +2649,36 @@
         rtdb.ref("pv_hub_2026/timer").set({ running: false, remaining: 45 * 60, endAt: null });
       };
     }
+// ==================== NÚT CHỐT HOÀN THÀNH KHI CHỈ CÓ 2 GIÁM KHẢO ====================
+    function forceCompleteWithCurrentAssessors() {
+      const candId = appState.selectedCandidateId;
+      const cand = INITIAL_DATA.candidates.find(c => c.id === candId);
+      const ev = appState.evaluations[candId];
+      const submittedCount = ['CVDT1', 'CVDT2', 'AM'].filter(r => ev.scores[r]?.submitted).length;
+
+      if (submittedCount === 0) {
+        showToast('Chưa có giám khảo nào chốt phiếu điểm!', '⚠️');
+        return;
+      }
+
+      ev.status = 'Đã chấm xong';
+      if (!ev.note?.trim()) autoCompileCouncilNote();
+      saveState();
+      renderAll();
+      showToast(`Đã chốt hoàn thành cho ${cand.name} với ${submittedCount}/3 giám khảo!`, '✅');
+    }
+
+    (function injectComplete2Btn() {
+      const timerBar = document.querySelector('#tab-live button[onclick="openResetCandidateModal()"]');
+      if (!timerBar || document.getElementById('btn-force-complete')) return;
+      const btn = document.createElement('button');
+      btn.id = 'btn-force-complete';
+      btn.onclick = forceCompleteWithCurrentAssessors;
+      btn.className = 'px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition flex items-center gap-1';
+      btn.title = 'Đánh dấu hoàn thành ngay cả khi chỉ có 2 giám khảo chấm (tự tính TB theo số người đã chốt)';
+      btn.innerHTML = '<span>✓ Hoàn tất (2 GK)</span>';
+      timerBar.parentNode.insertBefore(btn, timerBar);
+    })();
     loadAllState();
     renderAll();
   </script>
