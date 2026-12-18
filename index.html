@@ -2553,7 +2553,7 @@
     setInterval(() => {
       if (gasUrl) pullAndMergeFromCloud(false);
     }, 20000);
-// ==================== ĐỒNG BỘ REAL-TIME 3 LAPTOP (FIREBASE) ====================
+// ==================== ĐỒNG BỘ REAL-TIME TOÀN DIỆN (3 LAPTOP) ====================
     const FIREBASE_DB_URL = "https://pv-assessment-2026-default-rtdb.asia-southeast1.firebasedatabase.app/";
 
     let rtdb = null;
@@ -2563,7 +2563,7 @@
       firebase.initializeApp({ databaseURL: FIREBASE_DB_URL });
       rtdb = firebase.database();
 
-      // Lắng nghe mọi thay đổi từ 2 laptop còn lại theo thời gian thực (từng giây)
+      // 1. Real-time Điểm, Nhận xét, Câu đã bốc của NV & Trạng thái Mở khóa đối chiếu 3 GK
       rtdb.ref("pv_hub_2026/evaluations").on("value", (snapshot) => {
         const remoteData = snapshot.val();
         if (!remoteData) return;
@@ -2571,15 +2571,54 @@
         Object.keys(remoteData).forEach((candId) => {
           appState.evaluations[candId] = remoteData[candId];
         });
-        saveState();
-        // Cập nhật ngay giao diện đang mở mà không làm mất vị trí cuộn
+        _origSaveState();
         const liveVisible = !document.getElementById("tab-live").classList.contains("hidden");
-        if (liveVisible) renderLiveScoringOnly();
+        if (liveVisible) renderLiveTab();
         else renderControlTab();
         isRemoteUpdating = false;
       });
 
-      // Tự động đẩy thay đổi lên Firebase ngay khi bất kỳ giám khảo nào kéo điểm hoặc gõ nhận xét
+      // 2. Real-time Bộ đề đã bốc tại Showroom (Chống lộ đề & đồng bộ nút Mở khóa bộ đề SR)
+      rtdb.ref("pv_hub_2026/drawnSalesBySr").on("value", (snapshot) => {
+        const remoteDrawn = snapshot.val() || {};
+        isRemoteUpdating = true;
+        appState.drawnSalesBySr = remoteDrawn;
+        _origSaveState();
+        const liveVisible = !document.getElementById("tab-live").classList.contains("hidden");
+        if (liveVisible) renderLiveTab();
+        isRemoteUpdating = false;
+      });
+
+      // 3. Real-time Đồng hồ 45:00 (Bắt đầu / Tạm dừng / Reset khớp từng giây)
+      rtdb.ref("pv_hub_2026/timer").on("value", (snapshot) => {
+        const t = snapshot.val();
+        if (!t) return;
+        isRemoteUpdating = true;
+        if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+        const btn = document.getElementById("timer-toggle-btn");
+
+        if (t.running && t.endAt) {
+          timerSeconds = Math.max(0, Math.round((t.endAt - Date.now()) / 1000));
+          updateTimerUI();
+          btn.textContent = "Tạm dừng";
+          btn.className = "px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold transition";
+          timerInterval = setInterval(() => {
+            timerSeconds = Math.max(0, Math.round((t.endAt - Date.now()) / 1000));
+            updateTimerUI();
+            if (timerSeconds <= 0) { clearInterval(timerInterval); timerInterval = null; }
+          }, 1000);
+        } else {
+          timerSeconds = t.remaining ?? 45 * 60;
+          updateTimerUI();
+          btn.textContent = timerSeconds < 45 * 60 ? "Tiếp tục" : "Bắt đầu";
+          btn.className = timerSeconds < 45 * 60
+            ? "px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition"
+            : "px-3 py-1.5 rounded-xl bg-pv-blue hover:bg-pv-dark text-white text-xs font-bold transition";
+        }
+        isRemoteUpdating = false;
+      });
+
+      // Ghi đè saveState để tự đẩy cả evaluations & drawnSalesBySr
       const _origSaveState = saveState;
       saveState = function() {
         _origSaveState();
@@ -2588,7 +2627,26 @@
           if (candId && appState.evaluations[candId]) {
             rtdb.ref("pv_hub_2026/evaluations/" + candId).set(appState.evaluations[candId]);
           }
+          rtdb.ref("pv_hub_2026/drawnSalesBySr").set(appState.drawnSalesBySr || {});
         }
+      };
+
+      // Ghi đè toggleTimer & resetTimer để đồng bộ đồng hồ lên Firebase
+      const _origToggleTimer = toggleTimer;
+      toggleTimer = function() {
+        if (!rtdb) return _origToggleTimer();
+        const isRunningNow = Boolean(timerInterval);
+        if (isRunningNow) {
+          rtdb.ref("pv_hub_2026/timer").set({ running: false, remaining: timerSeconds, endAt: null });
+        } else {
+          rtdb.ref("pv_hub_2026/timer").set({ running: true, remaining: timerSeconds, endAt: Date.now() + timerSeconds * 1000 });
+        }
+      };
+
+      const _origResetTimer = resetTimer;
+      resetTimer = function() {
+        if (!rtdb) return _origResetTimer();
+        rtdb.ref("pv_hub_2026/timer").set({ running: false, remaining: 45 * 60, endAt: null });
       };
     }
     loadAllState();
