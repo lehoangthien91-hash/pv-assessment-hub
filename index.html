@@ -38,6 +38,8 @@
     }
     .animate-card { animation: cardFlip 0.3s ease-out forwards; }
   </style>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -2551,6 +2553,44 @@
     setInterval(() => {
       if (gasUrl) pullAndMergeFromCloud(false);
     }, 20000);
+    // ==================== ĐỒNG BỘ REAL-TIME 3 LAPTOP (FIREBASE) ====================
+    const FIREBASE_DB_URL = "DAN_LINK_FIREBASE_REALTIME_DATABASE_CUA_BAN_VAO_DAY";
+
+    let rtdb = null;
+    let isRemoteUpdating = false;
+
+    if (FIREBASE_DB_URL && FIREBASE_DB_URL.startsWith("https://")) {
+      firebase.initializeApp({ https://pv-assessment-2026-default-rtdb.asia-southeast1.firebasedatabase.app: FIREBASE_DB_URL });
+      rtdb = firebase.database();
+
+      // Lắng nghe mọi thay đổi từ 2 laptop còn lại theo thời gian thực (từng giây)
+      rtdb.ref("pv_hub_2026/evaluations").on("value", (snapshot) => {
+        const remoteData = snapshot.val();
+        if (!remoteData) return;
+        isRemoteUpdating = true;
+        Object.keys(remoteData).forEach((candId) => {
+          appState.evaluations[candId] = remoteData[candId];
+        });
+        saveState();
+        // Cập nhật ngay giao diện đang mở mà không làm mất vị trí cuộn
+        const liveVisible = !document.getElementById("tab-live").classList.contains("hidden");
+        if (liveVisible) renderLiveScoringOnly();
+        else renderControlTab();
+        isRemoteUpdating = false;
+      });
+
+      // Tự động đẩy thay đổi lên Firebase ngay khi bất kỳ giám khảo nào kéo điểm hoặc gõ nhận xét
+      const _origSaveState = saveState;
+      saveState = function() {
+        _origSaveState();
+        if (rtdb && !isRemoteUpdating) {
+          const candId = appState.selectedCandidateId;
+          if (candId && appState.evaluations[candId]) {
+            rtdb.ref("pv_hub_2026/evaluations/" + candId).set(appState.evaluations[candId]);
+          }
+        }
+      };
+    }
     loadAllState();
     renderAll();
   </script>
